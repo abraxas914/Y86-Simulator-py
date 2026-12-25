@@ -1,0 +1,254 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 720" width="1600" height="720">
+  <defs>
+    <marker id="arr-data" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto"><path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#B8CCE8"/></marker>
+    <marker id="arr-thin" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto"><path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#8FAAD0"/></marker>
+    <marker id="arr-ctrl" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto"><path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#B097FF"/></marker>
+    <marker id="arr-wb" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto"><path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#43F5DE"/></marker>
+    <marker id="arr-pc" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto"><path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#8CC4FF"/></marker>
+  </defs>
+  <rect x="0" y="0" width="1600" height="720" fill="#050914" stroke="none"/>
+  <rect x="12" y="10" width="336" height="548" rx="12" fill="#091120" stroke="#1C2B45" stroke-width="1.3"/>
+  <polyline points="26,11 334,11" fill="none" stroke="#43F5DE" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+  <text x="26" y="36" font-family="'PingFang SC', Inter, sans-serif" font-size="15.5" font-weight="700" fill="#F1F5FA" text-anchor="start">① 取指  Fetch</text>
+  <text x="334" y="36" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="400" fill="#43F5DE" text-anchor="end">fetch()</text>
+  <polyline points="22,49 338,49" fill="none" stroke="#1C2B45" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="358" y="10" width="238" height="548" rx="12" fill="#091120" stroke="#1C2B45" stroke-width="1.3"/>
+  <polyline points="372,11 582,11" fill="none" stroke="#43F5DE" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+  <text x="372" y="36" font-family="'PingFang SC', Inter, sans-serif" font-size="15.5" font-weight="700" fill="#F1F5FA" text-anchor="start">② 译码  Decode</text>
+  <text x="582" y="36" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="400" fill="#43F5DE" text-anchor="end">decode()</text>
+  <polyline points="368,49 586,49" fill="none" stroke="#1C2B45" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="606" y="10" width="366" height="548" rx="12" fill="#0B1426" stroke="#243A60" stroke-width="1.3"/>
+  <polyline points="620,11 958,11" fill="none" stroke="#43F5DE" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="620" y="36" font-family="'PingFang SC', Inter, sans-serif" font-size="15.5" font-weight="700" fill="#F1F5FA" text-anchor="start">③ 执行  Execute</text>
+  <text x="958" y="36" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="400" fill="#43F5DE" text-anchor="end">execute()</text>
+  <polyline points="616,49 962,49" fill="none" stroke="#243A60" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="982" y="10" width="270" height="548" rx="12" fill="#091120" stroke="#1C2B45" stroke-width="1.3"/>
+  <polyline points="996,11 1238,11" fill="none" stroke="#43F5DE" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+  <text x="996" y="36" font-family="'PingFang SC', Inter, sans-serif" font-size="15.5" font-weight="700" fill="#F1F5FA" text-anchor="start">④ 访存  Memory</text>
+  <text x="1238" y="36" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="400" fill="#43F5DE" text-anchor="end">memory_stage()</text>
+  <polyline points="992,49 1242,49" fill="none" stroke="#1C2B45" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1262" y="10" width="156" height="548" rx="12" fill="#091120" stroke="#1C2B45" stroke-width="1.3"/>
+  <polyline points="1276,11 1404,11" fill="none" stroke="#43F5DE" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+  <text x="1340.0" y="30" font-family="'PingFang SC', Inter, sans-serif" font-size="14.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">⑤ 写回  WB</text>
+  <text x="1340.0" y="46" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="400" fill="#43F5DE" text-anchor="middle">write_back()</text>
+  <polyline points="1272,53 1408,53" fill="none" stroke="#1C2B45" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1428" y="10" width="160" height="548" rx="12" fill="#091120" stroke="#1C2B45" stroke-width="1.3"/>
+  <polyline points="1442,11 1574,11" fill="none" stroke="#8CC4FF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+  <text x="1508.0" y="30" font-family="'PingFang SC', Inter, sans-serif" font-size="14.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">⑥ 更新 PC</text>
+  <text x="1508.0" y="46" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="400" fill="#8CC4FF" text-anchor="middle">update_pc()</text>
+  <polyline points="1438,53 1578,53" fill="none" stroke="#1C2B45" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="20" y="60" width="1560" height="114" rx="8" fill="#060C19" stroke="none" opacity="0.76"/>
+  <polyline points="280,198 280,76 1508,76" fill="none" stroke="#B097FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="280,76 111,76 111,452 118,452" fill="none" stroke="#B097FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4,3" marker-end="url(#arr-ctrl)"/>
+  <polyline points="111,344 148,344" fill="none" stroke="#B097FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4,3" marker-end="url(#arr-ctrl)"/>
+  <polyline points="436,76 436,194" fill="none" stroke="#B097FF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-ctrl)"/>
+  <polyline points="676,76 676,240" fill="none" stroke="#B097FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4,3" marker-end="url(#arr-ctrl)"/>
+  <polyline points="804,76 804,186" fill="none" stroke="#B097FF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-ctrl)"/>
+  <polyline points="958,76 958,482 946,482" fill="none" stroke="#B097FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4,3" marker-end="url(#arr-ctrl)"/>
+  <polyline points="1054,76 1054,186" fill="none" stroke="#B097FF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-ctrl)"/>
+  <polyline points="1314,76 1314,272" fill="none" stroke="#B097FF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-ctrl)"/>
+  <polyline points="1508,76 1508,286" fill="none" stroke="#B097FF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4,3" marker-end="url(#arr-ctrl)"/>
+  <polyline points="300,260 300,98 1362,98 1362,272" fill="none" stroke="#8FAAD0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-thin)"/>
+  <polyline points="508,98 508,194" fill="none" stroke="#8FAAD0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-thin)"/>
+  <polyline points="319,260 319,120 1442,120 1442,308 1455,308" fill="none" stroke="#B8CCE8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <polyline points="632,120 632,254 649,254" fill="none" stroke="#B8CCE8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <polyline points="338,429 338,142 1422,142 1422,404 1455,404" fill="none" stroke="#B8CCE8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <polyline points="988,142 988,436 1002,436" fill="none" stroke="#B8CCE8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <polyline points="216,344 230,344 230,164 1166,164 1166,186" fill="none" stroke="#B097FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4,3" marker-end="url(#arr-ctrl)"/>
+  <circle cx="280" cy="76" r="3.8" fill="#EEF5FF" stroke="#B097FF" stroke-width="1.5"/>
+  <circle cx="436" cy="76" r="3.8" fill="#EEF5FF" stroke="#B097FF" stroke-width="1.5"/>
+  <circle cx="676" cy="76" r="3.8" fill="#EEF5FF" stroke="#B097FF" stroke-width="1.5"/>
+  <circle cx="804" cy="76" r="3.8" fill="#EEF5FF" stroke="#B097FF" stroke-width="1.5"/>
+  <circle cx="958" cy="76" r="3.8" fill="#EEF5FF" stroke="#B097FF" stroke-width="1.5"/>
+  <circle cx="1054" cy="76" r="3.8" fill="#EEF5FF" stroke="#B097FF" stroke-width="1.5"/>
+  <circle cx="1314" cy="76" r="3.8" fill="#EEF5FF" stroke="#B097FF" stroke-width="1.5"/>
+  <circle cx="111" cy="344" r="3.8" fill="#EEF5FF" stroke="#B097FF" stroke-width="1.5"/>
+  <circle cx="508" cy="98" r="3.8" fill="#EEF5FF" stroke="#8FAAD0" stroke-width="1.5"/>
+  <circle cx="632" cy="120" r="3.8" fill="#EEF5FF" stroke="#B8CCE8" stroke-width="1.5"/>
+  <circle cx="988" cy="142" r="3.8" fill="#EEF5FF" stroke="#B8CCE8" stroke-width="1.5"/>
+  <text x="384" y="80" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#C9B8FF" text-anchor="middle">icode, ifun</text>
+  <text x="882" y="80" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#C9B8FF" text-anchor="middle">icode, ifun</text>
+  <text x="1194" y="80" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#C9B8FF" text-anchor="middle">icode</text>
+  <text x="394" y="102" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#C6DAF4" text-anchor="middle">rA, rB</text>
+  <text x="1194" y="102" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#C6DAF4" text-anchor="middle">rA, rB</text>
+  <text x="476" y="124" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">valC (64-bit)</text>
+  <text x="1194" y="124" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">valC</text>
+  <text x="476" y="146" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">valP (PC + len)</text>
+  <text x="1194" y="146" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">valP</text>
+  <text x="566" y="168" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.0" font-weight="400" fill="#C9B8FF" text-anchor="middle">instr_valid, imem_error</text>
+  <rect x="28" y="254" width="56" height="74" rx="6" fill="#091526" stroke="#43F5DE" stroke-width="2.2"/>
+  <polygon points="49,328 56,318 63,328" fill="none" stroke="#43F5DE" stroke-width="1.7" stroke-linejoin="round"/>
+  <text x="56" y="290" font-family="'PingFang SC', Inter, sans-serif" font-size="16" font-weight="700" fill="#43F5DE" text-anchor="middle">PC</text>
+  <text x="56" y="307" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="400" fill="#B4C3DB" text-anchor="middle">64b</text>
+  <polyline points="84,291 97,291 97,248 120,248" fill="none" stroke="#B8CCE8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <polyline points="97,291 97,410 225,410" fill="none" stroke="#B8CCE8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <circle cx="97" cy="291" r="4.2" fill="#EEF5FF" stroke="#B8CCE8" stroke-width="1.5"/>
+  <rect x="122" y="198" width="92" height="106" rx="6" fill="#0E4049" stroke="#98B6DA" stroke-width="1.8"/>
+  <text x="168" y="240" font-family="'PingFang SC', Inter, sans-serif" font-size="14" font-weight="700" fill="#F1F5FA" text-anchor="middle">Instruction</text>
+  <text x="168" y="259" font-family="'PingFang SC', Inter, sans-serif" font-size="14" font-weight="700" fill="#F1F5FA" text-anchor="middle">Memory</text>
+  <text x="168" y="282" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="400" fill="#B4C3DB" text-anchor="middle">self.memory</text>
+  <polyline points="214,224 249,224" fill="none" stroke="#8FAAD0" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-thin)"/>
+  <polyline points="214,284 249,284" fill="none" stroke="#B8CCE8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <text x="232" y="215" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10" font-weight="700" fill="#B4C3DB" text-anchor="middle">B0</text>
+  <text x="232" y="299" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="9.8" font-weight="700" fill="#B4C3DB" text-anchor="middle">B1-9</text>
+  <rect x="250" y="200" width="76" height="46" rx="5" fill="#0E4049" stroke="#98B6DA" stroke-width="1.6"/>
+  <text x="288" y="228" font-family="'PingFang SC', Inter, sans-serif" font-size="14.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">Split</text>
+  <rect x="250" y="260" width="76" height="52" rx="5" fill="#0E4049" stroke="#98B6DA" stroke-width="1.6"/>
+  <text x="288" y="291" font-family="'PingFang SC', Inter, sans-serif" font-size="14.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">Align</text>
+  <rect x="150" y="322" width="66" height="44" rx="8" fill="#2B2156" stroke="#A8B7E6" stroke-width="1.5"/>
+  <text x="183" y="341" font-family="'PingFang SC', Inter, sans-serif" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">Instr</text>
+  <text x="183" y="357" font-family="'PingFang SC', Inter, sans-serif" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">valid</text>
+  <polyline points="183,304 183,321" fill="none" stroke="#B097FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3,3" marker-end="url(#arr-ctrl)"/>
+  <rect x="120" y="422" width="84" height="62" rx="9" fill="#2B2156" stroke="#A8B7E6" stroke-width="1.6"/>
+  <text x="162" y="443" font-family="'PingFang SC', Inter, sans-serif" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">Need</text>
+  <text x="162" y="458" font-family="'PingFang SC', Inter, sans-serif" font-size="10.8" font-weight="700" fill="#F1F5FA" text-anchor="middle">regids/valC</text>
+  <text x="162" y="475" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="9.3" font-weight="400" fill="#B4C3DB" text-anchor="middle">+1/+2/+9/+10</text>
+  <polyline points="204,434 213,434 213,382 288,382 288,313" fill="none" stroke="#B097FF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3,3" marker-end="url(#arr-ctrl)"/>
+  <polyline points="204,450 225,450" fill="none" stroke="#8FAAD0" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-thin)"/>
+  <polygon points="226,392 288,408 288,450 226,466 226,439.0 240,429.0 226,419.0" fill="#0E4049" stroke="#98B6DA" stroke-width="1.9" stroke-linejoin="round"/>
+  <text x="262" y="436" font-family="'PingFang SC', Inter, sans-serif" font-size="22" font-weight="700" fill="#F1F5FA" text-anchor="middle">+</text>
+  <text x="257" y="483" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11" font-weight="400" fill="#B4C3DB" text-anchor="middle">PC Inc</text>
+  <polyline points="288,429 338,429" fill="none" stroke="#B8CCE8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="313" y="421" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">valP</text>
+  <rect x="396" y="196" width="152" height="46" rx="9" fill="#2B2156" stroke="#A8B7E6" stroke-width="1.6"/>
+  <text x="472" y="217" font-family="'PingFang SC', Inter, sans-serif" font-size="13.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">srcA  /  srcB</text>
+  <text x="472" y="234" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="400" fill="#B4C3DB" text-anchor="middle">source_registers()</text>
+  <polyline points="434,242 434,273" fill="none" stroke="#8FAAD0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-thin)"/>
+  <polyline points="510,242 510,273" fill="none" stroke="#8FAAD0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-thin)"/>
+  <rect x="378" y="274" width="188" height="176" rx="7" fill="#0E4049" stroke="#43F5DE" stroke-width="2.2"/>
+  <polygon points="393,450 400,440 407,450" fill="none" stroke="#43F5DE" stroke-width="1.7" stroke-linejoin="round"/>
+  <text x="472" y="346" font-family="'PingFang SC', Inter, sans-serif" font-size="16.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">Register File</text>
+  <text x="472" y="368" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="400" fill="#B4C3DB" text-anchor="middle">self.REG  (15 × 64b)</text>
+  <text x="434" y="291" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11" font-weight="700" fill="#B4C3DB" text-anchor="middle">srcA</text>
+  <text x="510" y="291" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11" font-weight="700" fill="#B4C3DB" text-anchor="middle">srcB</text>
+  <text x="554" y="302" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="12" font-weight="700" fill="#F1F5FA" text-anchor="end">A</text>
+  <text x="554" y="388" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="12" font-weight="700" fill="#F1F5FA" text-anchor="end">B</text>
+  <text x="448" y="439" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="700" fill="#43F5DE" text-anchor="middle">E (dstE)</text>
+  <text x="524" y="439" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="700" fill="#43F5DE" text-anchor="middle">M (dstM)</text>
+  <polyline points="566,298 598,298 598,280 649,280" fill="none" stroke="#B8CCE8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <polyline points="586,298 586,528 976,528 976,336 1002,336" fill="none" stroke="#B8CCE8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <polyline points="976,402 1002,402" fill="none" stroke="#B8CCE8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <circle cx="586" cy="298" r="4.2" fill="#EEF5FF" stroke="#B8CCE8" stroke-width="1.5"/>
+  <circle cx="976" cy="402" r="4.2" fill="#EEF5FF" stroke="#B8CCE8" stroke-width="1.5"/>
+  <polyline points="566,384 649,384" fill="none" stroke="#B8CCE8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <text x="602" y="267" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="12" font-weight="700" fill="#F1F5FA" text-anchor="middle">valA</text>
+  <text x="602" y="374" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="12" font-weight="700" fill="#F1F5FA" text-anchor="middle">valB</text>
+  <text x="786" y="532" font-family="'PingFang SC', Inter, sans-serif" font-size="11.5" font-weight="400" fill="#F1F5FA" text-anchor="middle">valA（存数数据 / 旧栈顶地址）</text>
+  <polygon points="650,236 702,249 702,311 650,324" fill="#241D4C" stroke="#B097FF" stroke-width="1.8" stroke-linejoin="round"/>
+  <text x="675" y="276" font-family="'PingFang SC', Inter, sans-serif" font-size="12.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">ALU</text>
+  <text x="675" y="292" font-family="'PingFang SC', Inter, sans-serif" font-size="12.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">A</text>
+  <polyline points="634,308 649,308" fill="none" stroke="#8FAAD0" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-thin)"/>
+  <text x="630" y="312" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="700" fill="#B4C3DB" text-anchor="end">±8</text>
+  <polygon points="650,358 702,370 702,422 650,434" fill="#241D4C" stroke="#B097FF" stroke-width="1.8" stroke-linejoin="round"/>
+  <text x="675" y="392" font-family="'PingFang SC', Inter, sans-serif" font-size="12.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">ALU</text>
+  <text x="675" y="408" font-family="'PingFang SC', Inter, sans-serif" font-size="12.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">B</text>
+  <polyline points="634,414 649,414" fill="none" stroke="#8FAAD0" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-thin)"/>
+  <text x="630" y="418" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="700" fill="#B4C3DB" text-anchor="end">0</text>
+  <polyline points="676,319 676,363" fill="none" stroke="#B097FF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3,3" marker-end="url(#arr-ctrl)"/>
+  <polyline points="676,428 676,472 756,472" fill="none" stroke="#B097FF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3,3" marker-end="url(#arr-ctrl)"/>
+  <polyline points="702,280 744,280" fill="none" stroke="#B8CCE8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <polyline points="702,396 744,396" fill="none" stroke="#B8CCE8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <text x="723" y="271" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">aluA</text>
+  <text x="723" y="387" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">aluB</text>
+  <rect x="754" y="188" width="100" height="38" rx="8" fill="#2B2156" stroke="#A8B7E6" stroke-width="1.6"/>
+  <text x="804" y="212" font-family="'PingFang SC', Inter, sans-serif" font-size="13" font-weight="700" fill="#F1F5FA" text-anchor="middle">ALU fun.</text>
+  <polyline points="804,226 804,260" fill="none" stroke="#B097FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4,3" marker-end="url(#arr-ctrl)"/>
+  <polygon points="745,240 861,282 861,394 745,436 745,365.0 779,338.0 745,311.0" fill="#0E4A54" stroke="#43F5DE" stroke-width="2.6" stroke-linejoin="round"/>
+  <text x="756" y="285" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="12" font-weight="700" fill="#43F5DE" text-anchor="start">A</text>
+  <text x="756" y="401" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="12" font-weight="700" fill="#43F5DE" text-anchor="start">B</text>
+  <text x="816" y="334" font-family="'PingFang SC', Inter, sans-serif" font-size="22" font-weight="700" fill="#F1F5FA" text-anchor="middle">ALU</text>
+  <text x="816" y="355" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="9.2" font-weight="700" fill="#43F5DE" text-anchor="middle">add·sub·and·xor</text>
+  <rect x="758" y="454" width="84" height="36" rx="8" fill="#2B2156" stroke="#A8B7E6" stroke-width="1.5"/>
+  <text x="800" y="477" font-family="'PingFang SC', Inter, sans-serif" font-size="12.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">Set CC</text>
+  <rect x="872" y="386" width="74" height="56" rx="6" fill="#091526" stroke="#43F5DE" stroke-width="2.0"/>
+  <polygon points="902,442 909,432 916,442" fill="none" stroke="#43F5DE" stroke-width="1.7" stroke-linejoin="round"/>
+  <text x="909" y="410" font-family="'PingFang SC', Inter, sans-serif" font-size="15" font-weight="700" fill="#43F5DE" text-anchor="middle">CC</text>
+  <text x="909" y="426" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="9.2" font-weight="400" fill="#B4C3DB" text-anchor="middle">ZF SF OF</text>
+  <polyline points="828,406 828,414 871,414" fill="none" stroke="#8FAAD0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-thin)"/>
+  <polyline points="842,472 858,472 858,430 871,430" fill="none" stroke="#B097FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3,3" marker-end="url(#arr-ctrl)"/>
+  <rect x="872" y="460" width="74" height="42" rx="6" fill="#0E4049" stroke="#98B6DA" stroke-width="1.6"/>
+  <text x="909" y="486" font-family="'PingFang SC', Inter, sans-serif" font-size="14.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">cond</text>
+  <polyline points="909,442 909,459" fill="none" stroke="#8FAAD0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-thin)"/>
+  <polyline points="946,492 1508,492 1508,425" fill="none" stroke="#B097FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5,3" marker-end="url(#arr-ctrl)"/>
+  <polyline points="1409,492 1409,312 1398,312" fill="none" stroke="#B097FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5,3" marker-end="url(#arr-ctrl)"/>
+  <circle cx="1409" cy="492" r="3.8" fill="#EEF5FF" stroke="#B097FF" stroke-width="1.5"/>
+  <text x="1140" y="496" font-family="'PingFang SC', Inter, sans-serif" font-size="11.5" font-weight="700" fill="#C9B8FF" text-anchor="middle">Cnd（条件成立标志）</text>
+  <polyline points="861,338 966,338 966,302 1002,302" fill="none" stroke="#B8CCE8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <polyline points="966,302 966,256 1265,256 1265,416 1282,416" fill="none" stroke="#B8CCE8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <circle cx="966" cy="302" r="4.2" fill="#EEF5FF" stroke="#B8CCE8" stroke-width="1.5"/>
+  <text x="914" y="330" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="12.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">valE</text>
+  <rect x="998" y="188" width="112" height="44" rx="8" fill="#2B2156" stroke="#A8B7E6" stroke-width="1.6"/>
+  <text x="1054" y="207" font-family="'PingFang SC', Inter, sans-serif" font-size="12.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">Mem. ctrl</text>
+  <text x="1054" y="223" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="400" fill="#B4C3DB" text-anchor="middle">read / write</text>
+  <polyline points="1110,218 1124,218 1124,240 1146,240 1146,287" fill="none" stroke="#B097FF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4,3" marker-end="url(#arr-ctrl)"/>
+  <polyline points="1028,232 1028,287" fill="none" stroke="#B097FF" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3,3" marker-end="url(#arr-ctrl)"/>
+  <polyline points="1028,349 1028,389" fill="none" stroke="#B097FF" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3,3" marker-end="url(#arr-ctrl)"/>
+  <text x="1078" y="260" font-family="'PingFang SC', Inter, sans-serif" font-size="11" font-weight="700" fill="#F1F5FA" text-anchor="middle">valE (ALU/栈顶)</text>
+  <rect x="1134" y="188" width="108" height="44" rx="22" fill="#091526" stroke="#43F5DE" stroke-width="2.0"/>
+  <text x="1188" y="208" font-family="'PingFang SC', Inter, sans-serif" font-size="14" font-weight="700" fill="#43F5DE" text-anchor="middle">Stat</text>
+  <text x="1188" y="223" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="9.2" font-weight="400" fill="#B4C3DB" text-anchor="middle">AOK·HLT·ADR·INS</text>
+  <polygon points="1003,284 1055,295 1055,343 1003,354" fill="#241D4C" stroke="#B097FF" stroke-width="1.8" stroke-linejoin="round"/>
+  <text x="1028" y="316" font-family="'PingFang SC', Inter, sans-serif" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">Mem.</text>
+  <text x="1028" y="331" font-family="'PingFang SC', Inter, sans-serif" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">addr</text>
+  <polygon points="1003,384 1055,395 1055,443 1003,454" fill="#241D4C" stroke="#B097FF" stroke-width="1.8" stroke-linejoin="round"/>
+  <text x="1028" y="416" font-family="'PingFang SC', Inter, sans-serif" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">Mem.</text>
+  <text x="1028" y="431" font-family="'PingFang SC', Inter, sans-serif" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">data</text>
+  <polyline points="1055,319 1097,319" fill="none" stroke="#B8CCE8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <polyline points="1055,419 1097,419" fill="none" stroke="#B8CCE8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <text x="1076" y="311" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="700" fill="#B4C3DB" text-anchor="middle">addr</text>
+  <text x="1076" y="411" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="700" fill="#B4C3DB" text-anchor="middle">data</text>
+  <rect x="1098" y="288" width="144" height="166" rx="7" fill="#0E4049" stroke="#43F5DE" stroke-width="2.2"/>
+  <polygon points="1115,454 1122,444 1129,454" fill="none" stroke="#43F5DE" stroke-width="1.7" stroke-linejoin="round"/>
+  <text x="1170" y="358" font-family="'PingFang SC', Inter, sans-serif" font-size="16" font-weight="700" fill="#F1F5FA" text-anchor="middle">Data</text>
+  <text x="1170" y="380" font-family="'PingFang SC', Inter, sans-serif" font-size="16" font-weight="700" fill="#F1F5FA" text-anchor="middle">Memory</text>
+  <text x="1170" y="402" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11" font-weight="400" fill="#B4C3DB" text-anchor="middle">self.memory</text>
+  <text x="1170" y="421" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="400" fill="#B4C3DB" text-anchor="middle">8-byte LE</text>
+  <polyline points="1216,288 1216,233" fill="none" stroke="#B097FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3,3" marker-end="url(#arr-ctrl)"/>
+  <text x="1210" y="278" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="9.5" font-weight="700" fill="#C9B8FF" text-anchor="end">dmem_err</text>
+  <polyline points="1242,356 1455,356" fill="none" stroke="#B8CCE8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <polyline points="1274,356 1274,442 1282,442" fill="none" stroke="#B8CCE8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <circle cx="1274" cy="356" r="4.2" fill="#EEF5FF" stroke="#B8CCE8" stroke-width="1.5"/>
+  <text x="1254" y="344" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">valM</text>
+  <rect x="1280" y="274" width="117" height="74" rx="9" fill="#2B2156" stroke="#A8B7E6" stroke-width="1.6"/>
+  <text x="1338" y="297" font-family="'PingFang SC', Inter, sans-serif" font-size="13" font-weight="700" fill="#F1F5FA" text-anchor="middle">dstE / dstM</text>
+  <text x="1338" y="316" font-family="'PingFang SC', Inter, sans-serif" font-size="10.2" font-weight="400" fill="#B4C3DB" text-anchor="middle">Cnd 门控 cmovXX</text>
+  <text x="1338" y="334" font-family="'PingFang SC', Inter, sans-serif" font-size="10.2" font-weight="400" fill="#B4C3DB" text-anchor="middle">RNONE 跳过写入</text>
+  <rect x="1283" y="392" width="115" height="72" rx="8" fill="#0B1E30" stroke="#43F5DE" stroke-width="2.0"/>
+  <text x="1340" y="415" font-family="'PingFang SC', Inter, sans-serif" font-size="13.5" font-weight="700" fill="#43F5DE" text-anchor="middle">写回端口</text>
+  <text x="1340" y="435" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.2" font-weight="400" fill="#F1F5FA" text-anchor="middle">1) R[dstE] ← valE</text>
+  <text x="1340" y="452" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.2" font-weight="400" fill="#F1F5FA" text-anchor="middle">2) R[dstM] ← valM</text>
+  <polyline points="1338,348 1338,391" fill="none" stroke="#8FAAD0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-thin)"/>
+  <polygon points="1456,274 1552,300 1552,412 1456,438" fill="#241E4E" stroke="#8CC4FF" stroke-width="2.2" stroke-linejoin="round"/>
+  <text x="1514" y="346" font-family="'PingFang SC', Inter, sans-serif" font-size="15.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">New</text>
+  <text x="1514" y="367" font-family="'PingFang SC', Inter, sans-serif" font-size="15.5" font-weight="700" fill="#F1F5FA" text-anchor="middle">PC</text>
+  <text x="1514" y="386" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="9.8" font-weight="400" fill="#B4C3DB" text-anchor="middle">3:1 MUX</text>
+  <text x="1463" y="312" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="700" fill="#F1F5FA" text-anchor="start">valC</text>
+  <text x="1463" y="360" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="700" fill="#F1F5FA" text-anchor="start">valM</text>
+  <text x="1463" y="408" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="700" fill="#F1F5FA" text-anchor="start">valP</text>
+  <text x="1508" y="520" font-family="'JetBrains Mono', 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="400" fill="#B4C3DB" text-anchor="middle">call / jXX → valC</text>
+  <text x="1508" y="538" font-family="'PingFang SC', Inter, sans-serif" font-size="10.5" font-weight="400" fill="#B4C3DB" text-anchor="middle">ret → valM · 默认 valP</text>
+  <polyline points="1340,464 1340,586 448,586 448,452" fill="none" stroke="#43F5DE" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-wb)"/>
+  <polyline points="524,586 524,452" fill="none" stroke="#43F5DE" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-wb)"/>
+  <circle cx="524" cy="586" r="4.4" fill="#E6FFFA" stroke="#43F5DE" stroke-width="1.5"/>
+  <text x="896" y="590" font-family="'PingFang SC', Inter, sans-serif" font-size="12" font-weight="700" fill="#43F5DE" text-anchor="middle">写回反馈总线：valE → R[dstE]，valM → R[dstM]（先 E 后 M，解决 popq %rsp 同目标写冲突）</text>
+  <polyline points="1552,356 1576,356 1576,628 18,628 18,291 27,291" fill="none" stroke="#8CC4FF" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-pc)"/>
+  <text x="800" y="632" font-family="'PingFang SC', Inter, sans-serif" font-size="12" font-weight="700" fill="#8CC4FF" text-anchor="middle">newPC 反馈总线：时钟上升沿写入 PC，驱动下一轮状态转移  S(t+1) = F(S(t))</text>
+  <rect x="12" y="662" width="1576" height="46" rx="8" fill="#091120" stroke="#1C2B45" stroke-width="1.1"/>
+  <rect x="34" y="674" width="28" height="22" rx="4" fill="#0E4049" stroke="#43F5DE" stroke-width="1.8"/>
+  <polygon points="41,696 48,686 55,696" fill="none" stroke="#43F5DE" stroke-width="1.7" stroke-linejoin="round"/>
+  <text x="72" y="690" font-family="'PingFang SC', Inter, sans-serif" font-size="12.5" font-weight="400" fill="#B4C3DB" text-anchor="start">时序状态部件（△ 时钟沿更新 S）</text>
+  <polygon points="314,672 342,678 342,692 314,698 314,689.0 322,685.0 314,681.0" fill="#0E4A54" stroke="#43F5DE" stroke-width="1.7" stroke-linejoin="round"/>
+  <text x="352" y="690" font-family="'PingFang SC', Inter, sans-serif" font-size="12.5" font-weight="400" fill="#B4C3DB" text-anchor="start">经典数字设计 ALU / 加法器</text>
+  <polygon points="558,673 582,678 582,692 558,697" fill="#241D4C" stroke="#B097FF" stroke-width="1.6" stroke-linejoin="round"/>
+  <text x="592" y="690" font-family="'PingFang SC', Inter, sans-serif" font-size="12.5" font-weight="400" fill="#B4C3DB" text-anchor="start">多路选择器（MUX）</text>
+  <rect x="748" y="674" width="28" height="22" rx="6" fill="#2B2156" stroke="#A8B7E6" stroke-width="1.5"/>
+  <text x="786" y="690" font-family="'PingFang SC', Inter, sans-serif" font-size="12.5" font-weight="400" fill="#B4C3DB" text-anchor="start">组合控制逻辑</text>
+  <polyline points="908,685 946,685" fill="none" stroke="#B8CCE8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-data)"/>
+  <text x="956" y="690" font-family="'PingFang SC', Inter, sans-serif" font-size="12.5" font-weight="400" fill="#B4C3DB" text-anchor="start">64 位数据通路</text>
+  <polyline points="1088,685 1126,685" fill="none" stroke="#B097FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4,3" marker-end="url(#arr-ctrl)"/>
+  <text x="1136" y="690" font-family="'PingFang SC', Inter, sans-serif" font-size="12.5" font-weight="400" fill="#B4C3DB" text-anchor="start">控制 / 条件 / 异常信号</text>
+  <polyline points="1322,685 1360,685" fill="none" stroke="#43F5DE" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-wb)"/>
+  <text x="1370" y="690" font-family="'PingFang SC', Inter, sans-serif" font-size="12.5" font-weight="400" fill="#B4C3DB" text-anchor="start">写回反馈</text>
+  <polyline points="1452,685 1490,685" fill="none" stroke="#8CC4FF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-pc)"/>
+  <text x="1500" y="690" font-family="'PingFang SC', Inter, sans-serif" font-size="12.5" font-weight="400" fill="#B4C3DB" text-anchor="start">PC 闭环</text>
+</svg>
