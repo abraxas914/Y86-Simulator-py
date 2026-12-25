@@ -25,6 +25,23 @@ python test.py --bin "python cpu.py"
 python cpu.py < test/abs-asum-cmov.yo
 ```
 
+### 顺序版与流水线演示
+
+```bash
+python3 show_trace.py test/asum.yo
+python3 pipe.py test/asum.yo
+python3 pipe.py test/asum.yo --no-forwarding
+python3 -m unittest -v test_pipeline
+```
+
+`show_trace.py` 按指令显示执行前后的 PC，以及寄存器、条件码和内存变化。
+`pipe.py` 按时钟周期显示 F、D、E、M、W 里的指令。加 `--json` 可导出逐拍轨迹和最终状态。
+
+建议先读 `cpu.py` 里的 `run()`、`simulate()` 和六个阶段，再看 `pipe.py` 的 `step()`。
+流水线用与顺序版相同的指令规则。遇到跳转和调用就暂停取指，等 E 算出目标再继续；
+返回地址由 M 从栈中读出。数据转发优先取较新的 E 结果，其次取 M 的结果，W 在同一拍先写回寄存器。
+遇到紧跟加载指令的消费者时，F 和 D 保持一拍，向 E 插入一个气泡，下一拍从 M 转发加载值。
+
 ---
 
 ## 实验任务

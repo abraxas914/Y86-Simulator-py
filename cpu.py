@@ -198,9 +198,9 @@ class Y86Simulator:
         icode = byte0 >> 4
         ifun = byte0 & 0x0F
 
-        if not I_HALT <= icode <= I_POPQ:
+        if not I_HALT <= icode <= I_POPQ: # 本质上是数字代码比较 相当于：0 <= icode <= 11
             return Instruction(pc, icode, ifun, stat=INS)
-        if icode in (I_RRMOVQ, I_JMP):
+        if icode in (I_RRMOVQ, I_JMP): # 这几条指令类型是有功能的；而且有范围限制 
             max_ifun = 6
         elif icode == I_ALU:
             max_ifun = 3
@@ -208,27 +208,47 @@ class Y86Simulator:
             max_ifun = 0
         if ifun > max_ifun:
             return Instruction(pc, icode, ifun, stat=INS)
-        if icode == I_HALT:
+        if icode == I_HALT: # 如果前面已经检查过 发现是一条合法的 halt 指令，就更新 stat
             return Instruction(pc, icode, ifun, stat=HLT)
 
         # 游标先跨过首字节，再依次跨过寄存器字节和常数。按顺序从左往右走，读完当前字段后把游标挪到它后面
         # advance the cursor past the first byte
+        ''' 不是每条指令都有这三个部分，所以代码要根据 icode 判断该读哪些字段。
+        ┌──────────────┬──────────────────┬─────────────────┐
+        │ 指令首字节    │ 寄存器字节        │ 常数字段         │
+        │ icode + ifun │ rA + rB          │ valC            │
+        │ 1 字节       │ 可选，1 字节      │ 可选，8 字节    │
+        └──────────────┴──────────────────┴─────────────────┘
+        最后的 cursor 会作为 valP 保存。
+
+        为什么它就是 valP？
+
+        因为游标从指令开头开始，依次跨过了首字节、可能存在的寄存器字节和可能存在的常数。全部读完后，它正好指向当前指令后面的那个地址。
+        这里的 valP 是顺序下一条地址；如果当前指令是跳转或者调用，最终 PC 可能会改为跳转目标，而不是 valP。
+        '''
         cursor = pc + 1 # 在运行这一段之前，模拟器已经把地址 pc 上的第 1 个字节读走了（用来拆分操作码 icode 和功能码 ifun）
-        rA = rB = RNONE
+        rA = rB = RNONE # 根据指令类型，判断后面有没有寄存器字节和常数字段
         valC = 0
-        if icode in REG_BYTE:
+        if icode in REG_BYTE: # 一个 Python 元组，列出了指令编码中需要寄存器字节的指令大类。
             if not self.valid_address(cursor, 1):
                 return Instruction(pc, icode, ifun, stat=ADR)
-            reg_byte = self.read_mem(cursor, 1)
+            reg_byte = self.read_mem(cursor, 1) # reg_byte：小写，是实际从内存里读出来的那个寄存器字节。
             rA = reg_byte >> 4
             rB = reg_byte & 0x0F
             cursor += 1
-        if icode in CONSTANT:
+        if icode in CONSTANT: # 一个元组，列出指令编码中带有 8 字节常数字段的指令类型。
             if not self.valid_address(cursor, 8):
                 return Instruction(pc, icode, ifun, stat=ADR)
-            valC = self.read_mem(cursor, 8)
+            valC = self.read_mem(cursor, 8) # 把这个常数字段读出来，保存到：valC
             cursor += 8
-        return Instruction(pc, icode, ifun, rA, rB, valC, cursor)
+        return Instruction(pc, icode, ifun, rA, rB, valC, cursor) # 这一行把解析好的信息打包成一个 Instruction 对象。
+        # 这里叫“常数”，但它在不同指令中承担的角色不同：
+        # 指令	valC 的作用
+        # irmovq	要放进寄存器的立即数
+        # rmmovq、mrmovq	内存地址计算中的位移
+        # jmp、jXX	跳转目标地址
+        # call	被调用函数的目标地址
+        
 
     def source_registers(self, icode, rA, rB):
         """根据指令类型选择译码阶段需要读取的两个源寄存器。
@@ -571,6 +591,7 @@ class Y86Simulator:
         for line in file_obj:
             idx = line.find('|')
             code_part = line[:idx].strip() if idx != -1 else line.strip()
+            # 意思是先找到 |，只取它左边的内容。然后把左边的地址和十六进制字节拆开：
             if not code_part: continue
             if ':' in code_part:
                 addr_str, data_str = code_part.split(':', 1)

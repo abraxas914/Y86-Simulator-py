@@ -2,7 +2,7 @@
                             | # This version uses a conditional move
                             | # Execution begins at address 0 
 0x000:                      | 	.pos 0 
-0x000: 30f40002000000000000 | 	irmovq stack, %rsp  	# Set up stack pointer  
+0x000: 30f40002000000000000 | 	irmovq stack, %rsp  	# Set up stack pointer  程序必须自己动手把栈指针设到高地址，否则一执行 pushq 就会往 0 - 8（非法负地址）里写数据，直接触发 ADR 报错。
 0x00a: 803800000000000000   | 	call main		# Execute main program
 0x013: 00                   | 	halt			# Terminate program 
                             | 
