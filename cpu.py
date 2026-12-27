@@ -1,6 +1,6 @@
 import sys
 import json
-import struct
+import struct # 专门用来在 原始字节流（bytes / bytearray） 和 Python 数值（整数、浮点数等） 之间互相转换
 
 # --- 常量定义 ---
 # 处理器状态码（Stat）：
@@ -52,6 +52,16 @@ class Y86Simulator:
         # 顺序 CPU 同一时刻只有 1 条指令在执行，因此可以直接挂在 self 上，
         # 让 fetch → decode → execute → memory_stage → write_back → update_pc 依次接力。
         # 注意：它们不是跨指令保存的架构状态，每条新指令都会把它们重新算一遍。
+        # 单周期 SEQ 中，valA/valB/valC/valP/valE/valM（还有 icode、rA、srcA、Cnd 等）都是组合逻辑输出的信号线（wire），本身不存储任何东西。
+        # 硬件里各级组合逻辑是并行连在一起的，信号自动往下传。Python 只能顺序执行，所以 fetch() 把结果存在 self.valP，decode() 再去读它。
+        # 变量起的作用是模拟导线：上游写进去，下游读出来。
+        # 在 PIPE 中，相邻的阶段之间插入了流水线寄存器（F、D、E、M、W），由触发器构成，每个时钟沿锁存一次：
+        # Fetch ─┤D├─ Decode ─┤E├─ Execute ─┤M├─ Memory ─┤W├─ Write-back
+        # D_valC        E_valA        M_valE       W_valE
+        # D_valP        E_valB        M_valA       W_valM
+        # D_rA ...      E_valC ...    M_Cnd ...    W_dstE ...
+        # 因为五条指令同时在流水线里，每条指令的 valA、valE 等必须跟着这条指令一起往后走，所以需要真正存下来。这时可以把它们叫作"临时寄存器"，更准确的名字是流水线寄存器。
+        # 它们属于微架构，对程序员不可见（汇编里没法访问 M_valE），这一点和 %rax 这种程序员可见的架构寄存器不同。
         self.icode = I_NOP
         self.ifun = 0
         self.rA = RNONE
@@ -108,7 +118,19 @@ class Y86Simulator:
             return data[0]
         elif size == 8:
             # '<' 表示小端序（低字节存低地址），'Q' 表示 8 字节无符号整数（unsigned long long）
-            return struct.unpack('<Q', data)[0]
+            return struct.unpack('<Q', data)[0] # 支持一次解出多个值（比如同时读一个整数和一个浮点数），所以它 永远返回一个元组（tuple），加上 [0] 才是把整数本身取出来。
+            # 两个参数
+            # '<'  小端序 (little-endian)，按标准大小解析，不做 C 结构体对齐填充
+            # '>'  大端序 (big-endian)，高位字节放在低内存地址（网络传输常用）
+            # '='  跟随当前电脑本机的字节序，按标准大小解析
+            # '@'  默认值：本机字节序 + 本机 C 类型大小 + 自动内存对齐
+            # 第二位的类型字母里，小写通常表示有符号，大写表示无符号。
+            # 格式字符	    对应 C 类型	                  占字节数	      是否有符号	    记忆方式
+            # b / B	    char / unsigned char	        1 字节	        有 / 无	        Byte
+            # h / H	    short / unsigned short	        2 字节	        有 / 无	        Half word
+            # i / I	    int / unsigned int	            4 字节	        有 / 无	        Int
+            # q / Q	    long long / unsigned long long	8 字节	        有 / 无	        Quad word（64 位）
+
         return 0
 
     def write_mem(self, addr, size, val):
@@ -163,7 +185,8 @@ class Y86Simulator:
         │ icode : ifun │ rA : rB          │ valC (小端序)    │
         │ 1 字节       │ 1 字节           │ 8 字节          │
         └──────────────┴──────────────────┴─────────────────┘
-
+        取指究竟按几位读在读之前无法决定，只有读完以后由第一个字节的 icode 才能决定用其中几位。
+        valP 由一个简单的加法器算出来：PC 加上 1、加上寄存器字节（0 或 1）、再加上常数字节（0 或 8）。
         本阶段用游标 cursor 从 self.PC 出发依次跨过各段：
         - 拆出 icode、ifun 并校验指令合法性（越界→ADR，非法编码→INS，halt→HLT）；
         - 按指令格式决定要不要读 rA/rB 和 8 字节 valC；
@@ -212,7 +235,7 @@ class Y86Simulator:
 
         if self.icode in REG_BYTE:
             reg_byte = self.read_mem(cursor, 1)
-            if self.STAT != AOK:
+            if self.STAT != AOK: # 如果读内存不成功 立即退出取指函数（连到最后的 根据具体状态判断的逻辑）
                 return
             self.rA = reg_byte >> 4
             self.rB = reg_byte & 0x0F
@@ -223,12 +246,19 @@ class Y86Simulator:
         # - rmmovq / mrmovq：内存有效地址的位移量 D
         # - jmp / jXX / call：绝对跳转或调用目标地址
         if self.icode in CONSTANT:
-            self.valC = self.read_mem(cursor, 8)
+            self.valC = self.read_mem(cursor, 8) # 如果当前指令带有 8 字节常数字段，就把它读出来，保存到 valC。
             if self.STAT != AOK:
                 return
             cursor += 8
 
-        self.valP = cursor
+        self.valP = cursor # 动态决定valP；只有三条涉及立即数的传送指令才二者皆有，长度为 10 字节
+        # 对于 call，虽然实际会跳到 valC，但 valP 依然有用：它会作为返回地址压入栈中，供之后的 ret 使用。
+        # 取指时只是算出 valP，此时还没有直接修改 PC。
+        # 最终下一条从哪里执行，要等后面的 update_pc() 决定：
+        # - 普通指令：通常令 PC = valP，顺序执行。
+        # - 条件跳转成立，或执行 call：令 PC = valC，跳到目标地址。
+        # - 条件跳转不成立：令 PC = valP。
+        # - ret：使用从栈中取出的返回地址。
 
     def decode(self):
         """阶段 2：译码 (Decode，对应图 4.28 读端口)
@@ -470,7 +500,7 @@ class Y86Simulator:
         """
         while self.STAT == AOK:
             self.fetch()
-            if self.STAT != AOK:
+            if self.STAT != AOK: # 每次访存都会立即接一个状态校验 和这里连上
                 self.dump_state()
                 break
 

@@ -1,23 +1,23 @@
                             | # Modification of asum code to compute absolute values of entries.
-                            | # This version uses a conditional jump
-                            | # Execution begins at address 0 
-0x000:                      | 	.pos 0 
-0x000: 30f40002000000000000 | 	irmovq stack, %rsp  	# Set up stack pointer 程序必须自己动手把栈指针设到高地址0x200，否则一执行 pushq 就会往 0 - 8（非法负地址）里写数据，直接触发 ADR 报错。 
-0x00a: 803800000000000000   | 	call main		# Execute main program
-0x013: 00                   | 	halt			# Terminate program 
+                            | # This version uses a conditional jump 平时之所以能“看到”结果，其实是模拟器（比如 yis）在 0x013: halt 停机后，代替人类“解剖现场”列出来的状态报告。
+                            | # Execution begins at address 0 它会把运行结束后发生过变化的寄存器（比如 %rax、被循环改过的 %rdi / %rsi / %r8~%r11）和发生过变化的内存（0x1f0 ~ 0x1ff 栈区）打印到你的终端里
+0x000:                      | 	.pos 0              # .pos 0 从 0x000 开排；.pos 0x200 跳过中间空地，直接把 stack: 定在 0x200
+0x000: 30f40002000000000000 | 	irmovq stack, %rsp  	# Set up stack pointer 程序必须自己动手把栈指针设到高地址0x200（注意不是 2000），否则一执行 pushq 就会往 0 - 8（非法负地址）里写数据，直接触发 ADR 报错。 
+0x00a: 803800000000000000   | 	call main		# Execute main program 答案 0x0000abcdabcdabcd 或 1888998390281731。
+0x013: 00                   | 	halt			# Terminate program  返回值固定放在 %rax 里; C 语言的 printf 底层要靠操作系统提供的系统调用（syscall）或专门的设备接口，才能把字节送到终端屏幕上。
                             | 
                             | # Array of 4 elements 本程序的功能是计算数组元素的绝对值之和，并通过条件跳转处理负数
 0x018:                      | 	.align 8 	    # 这些行只有地址没有机器码；加载时会跳过，帮助人们理解程序的位置和结构
-0x018: 0d000d000d000000     | array:	.quad 0x0000000d000d000d        # 虽然有字节码 但是数组数据；程序后面通过内存读取指令访问它们
+0x018: 0d000d000d000000     | array:	.quad 0x0000000d000d000d        # 虽然有字节码 但是是 32 字节的数组数据；程序后面通过内存读取指令访问它们
 0x020: 40ff3fff3fffffff     | 	.quad 0xffffff3fff3fff40  # -0x000000c000c000c0
-0x028: 000b000b000b0000     | 	.quad 0x00000b000b000b00
-0x030: 0060ff5fff5fffff     | 	.quad 0xffff5fff5fff6000  # -0x0000a000a000a000  
+0x028: 000b000b000b0000     | 	.quad 0x00000b000b000b00  # 第 4 轮后 %rdi 其实已经“踩过界”了：0x030 + 8 = 0x038，而 0x038 正好是 main: 的第 1 条指令地址（irmovq array, %rdi）。程序之所以没把 main: 的机器码当成数组元素加进 sum，全靠紧接着的 subq %r9, %rsi 把 count 减到了 0，jne loop 直接放行退出。
+0x030: 0060ff5fff5fffff     | 	.quad 0xffff5fff5fff6000  # -0x0000a000a000a000
                             | 
 0x038: 30f71800000000000000 | main:	irmovq array,%rdi	    # 指向当前数组元素的地址，相当于 start；汇编器（yas）眼里，标签 array 代表的不是数组里存的元素 0x0000000d000d000d，而是 array 这个位置所在的门牌号 0x018
-0x042: 30f60400000000000000 | 	irmovq $4,%rsi
-0x04c: 805600000000000000   | 	call absSum		# absSum(array, 4)
-0x055: 90                   | 	ret 
-                            | /* $begin abs-sum-jmp-ys */
+0x042: 30f60400000000000000 | 	irmovq $4,%rsi  # % rsi初始值定为 4 逐渐减到 0; 因为有 8 字节立即数，这条指令长度为 10 字节
+0x04c: 805600000000000000   | 	call absSum		# absSum(array, 4); 只有指令类型编码和跳转地址，9 字节长
+0x055: 90                   | 	ret             # 执行完 0x09f: ret 后回到这里 随后 %rsp 0x1f8 → 0x200 进入返回地址 0x013，回到栈空状态
+                            | /* $begin abs-sum-jmp-ys */ # .ys 就是 Y86-64 汇编源代码文件（Y86-64 Source）的文件后缀，是一个纯文本文件
                             | # long absSum(long *start, long count)
                             | # start in %rdi, count in %rsi
 0x056:                      | absSum:
@@ -26,21 +26,21 @@
 0x06a: 6300                 | 	xorq %rax,%rax		# sum = 0
 0x06c: 6266                 | 	andq %rsi,%rsi		# Set condition codes
 0x06e: 709600000000000000   | 	jmp  test
-0x077:                      | loop:
+0x077:                      | loop:                 # 由于上方test是直接跳转，所以进入 loop 必须经过其检验门禁; count == 0（空数组）直接 ret
 0x077: 50a70000000000000000 | 	mrmovq (%rdi),%r10	# x = *start
 0x081: 63bb                 | 	xorq %r11,%r11          # Constant 0
-0x083: 61ab                 | 	subq %r10,%r11		# -x
-0x085: 719000000000000000   | 	jle pos			# Skip if -x <= 0
-0x08e: 20ba                 | 	rrmovq %r11,%r10	# x = -x
-0x090:                      | pos:
-0x090: 60a0                 | 	addq %r10,%rax          # Add to sum
-0x092: 6087                 | 	addq %r8,%rdi           # start++
-0x094: 6196                 | 	subq %r9,%rsi           # count--
+0x083: 61ab                 | 	subq %r10,%r11		# -x 本质是反相后+1
+0x085: 719000000000000000   | 	jle pos			# Skip if -x <= 0 若 x >= 0，直接跳到 0x090 即 pos: 进行累加
+0x08e: 20ba                 | 	rrmovq %r11,%r10	# x = -x 两个字节长; 若x<0 把 则先反相把 -x 写回 %r10, 随后依照正常顺序流进入 pos:
+0x090:                      | pos:                      # 无论刚才走的是路径 1 还是路径 2，只要抵达 0x090，%r10 里的值都已经完成了“绝对值标准化”（唯一例外是之前提过的 TMin 溢出回绕成自己），postive 即可开始累加、数组后进、循环计数一次
+0x090: 60a0                 | 	addq %r10,%rax          # Add to sum 注意这三行每行都是 OPq，每一次执行都会更新 CC 码产生副作用，不可以乱序执行
+0x092: 6087                 | 	addq %r8,%rdi           # start++; array 里的每个元素都是 .quad（8 字节 / 64 位整数 long） 对 C 来说的 1 由编译器在这里实现： 0x018 0x020 0x028 0x030
+0x094: 6196                 | 	subq %r9,%rsi           # count--: 
 0x096:                      | test:                     # test用于测试循环条件是否满足
-0x096: 747700000000000000   | 	jne    loop             # Stop when 0
-0x09f: 90                   | 	ret
-                            | /* $end abs-sum-jmp-ys */
+0x096: 747700000000000000   | 	jne    loop             # Stop when 0; 当 ZF=0 时不再跳转到循环执行 而是继续递增 10 个地址到 0x09f
+0x09f: 90                   | 	ret                 # 0x09f: 90 | absSum 的最后一条指令(注意不是 jne 的) ret 只占 1 个字节，按正常顺序往下排，下一条内容原本会落在 0x0a0，与0x200（stack:）中间 0x0a0 ~ 0x1ff 这 352 字节就是专门空出来的“缓冲空地”
+                            | /* $end abs-sum-jmp-ys */ # 取指阶段，CPU 确实会机械地按 0x09f + 1 算出 valP = 0x0a0（如果这里放的是 addq 这类普通指令，下一步就会去读 0x0a0）; 但到了更新 PC 阶段，因为这条指令是 ret，硬件直接丢弃 valP，改成从栈顶弹出当初 call absSum 压进去的返回地址 valM = 0x055 写进 PC。
                             | 
-                            | # The stack starts here and grows to lower addresses
-0x200:                      | 	.pos 0x200		
-0x200:                      | stack:	                # stack在汇编时被解析成地址 0x200，并编码进左边的机器码
+                            | # The stack starts here and grows to lower addresses; 因为 ret 下面紧接着写了 .pos 0x200，按内存静态状态顺序执行的话，汇编器直接把地址游标从 0x0a0 拨到 0x200，这个地址里没有装任何机器码
+0x200:                      | 	.pos 0x200		        # 汇编器 yas 读到 .pos 0x200，直接把当前地址从 0x0a0 拨到了 0x200。中间 0x0a0 ~ 0x1ff 这 352 字节（0x200 - 0x0a0 = 0x160）就这样被跳过了，留作栈往下压数据时的空地（刚好能存 44 个 8 字节的值）。
+0x200:                      | stack:	                # stack在汇编时被解析成地址 0x200，并编码进左边的机器码；下一行的 stack: 不用重复写 .pos，它只是原地贴在“当前光标位置”上，自然就拿到了 0x200——你看左边显示的地址，两行全都是 0x200:。
