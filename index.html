@@ -396,10 +396,16 @@ main.reading>:not(#reader){display:none}
 #reader .yhint button{padding:1px 5px}
 .edge.live rect{fill:var(--modal)}
 #reader .yasm{white-space:normal}
-</style></head>
+</style><style>
+.lab-post{font:500 14px/1.4 -apple-system,"PingFang SC",sans-serif;text-decoration:none;letter-spacing:0;color:var(--mint);padding:8px 5px}
+.lab-post:hover{text-decoration:underline}
+@media(max-width:580px){.lab-post{font-size:12px}.brand small{display:none}}
+@media(max-width:385px){#quick{padding:0 6px;font-size:12px}.brand{font-size:15px}}
+</style>
+</head>
 <body>
 <header>
-<div class="brand"><svg viewBox="0 0 36 36"><defs><linearGradient id="g" x2=".85" y2="1"><stop stop-color="#62f2ec"/><stop offset=".48" stop-color="#659aff"/><stop offset="1" stop-color="#dba2ff"/></linearGradient></defs><path fill="url(#g)" d="M18 1 35 11 18 21 1 11ZM1 15l17 10 17-10v5L18 30 1 20Zm0 9 17 10 17-10v3L18 37 1 27Z"/></svg>Y86-64 <small>SEQ</small></div>
+<div class="brand"><svg viewBox="0 0 36 36"><defs><linearGradient id="g" x2=".85" y2="1"><stop stop-color="#62f2ec"/><stop offset=".48" stop-color="#659aff"/><stop offset="1" stop-color="#dba2ff"/></linearGradient></defs><path fill="url(#g)" d="M18 1 35 11 18 21 1 11ZM1 15l17 10 17-10v5L18 30 1 20Zm0 9 17 10 17-10v3L18 37 1 27Z"/></svg>Y86-64 <small>SEQ</small><a class="lab-post" href="./blog/y86-lab/">实验手记</a></div>
 <nav id="views"><button id="read-tab">程序全览</button><button id="guide-tab">分支讲解</button><button id="show-program">数据通路</button><button id="history">执行轨迹</button><button id="show-source">源码答辩 <kbd>C</kbd></button></nav>
 <div class="tools"><button id="quick">答辩速查 <kbd>Q</kbd></button><button id="experiment-toggle" title="立即数实验" data-icon="lab"></button><button id="theme" data-icon="sun" title="切换明暗主题"></button><button id="presentation" data-icon="expand" title="投影模式"></button><button id="help" data-icon="help" title="操作指南与许可"></button></div>
 </header>
@@ -1982,7 +1988,8 @@ loadCase(demo);
 $("step-mode").value="instruction";
 const showBranch=location.hash==="#branch";
 view(location.hash==="#tour"?"guide-tab":"read-tab");
-go(showBranch?15:1);
+const linkedStep=Number(/^#step=(\d+)$/.exec(location.hash)?.[1]);
+go(showBranch?15:(linkedStep>=1 && linkedStep<=program.length?linkedStep:1));
 if(showBranch)paper.scrollTop=activeLine.offsetTop-paper.clientHeight*.38;
 </script>
 </body>
