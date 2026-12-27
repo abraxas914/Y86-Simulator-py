@@ -49,7 +49,7 @@ self.valP = cursor
 
 我口述的时候老说 PC 有时候加 8。8 其实只是后面那一截，算上开头那个字节，整个 lab 里只有 **1、2、9、10** 四种长度。
 
-### x86-64 到底恶心在哪里？ {#x86}
+<span id="x86"></span>
 
 光说 x86 和 Y86 都是变长的，很容易让我产生一种错觉，仿佛把上面两个集合扩充一下，大不了再多写几个 `if`，也就差不多了。拿 CS:APP 第三章里再熟悉不过的 `movq` 试一下。下面三条我都让汇编器转了一遍。
 
@@ -94,7 +94,7 @@ movq 1024(%rax,%rcx,4), %rdx   48 8b 94 88 00 04 00 00
 
 第 2 步算出来的 `valP`，到第 47 步才成了 PC，而且这时候它已经改名叫 `valM` 了。
 
-### 除了 ret，所有的 valP 都会用到？ {#branch}
+<span id="branch"></span>
 
 pre 完我还特意给自己补了这么一条 comment。结果拿自己的 demo 一跑，讲得太满了。
 
@@ -106,7 +106,7 @@ pre 完我还特意给自己补了这么一条 comment。结果拿自己的 demo
 
 我一直觉得把 `pushq` 翻译成「先把栈指针减 8，再把源操作数写到栈顶」非常通顺。直到有人让我 `pushq %rsp`。
 
-### rA 到底往哪边走？ {#decode}
+<span id="decode"></span>
 
 [这道测试](https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/test/pushtest.yo)里原先 `%rsp = 0x100`。照我刚才那句话一字不差地翻译成 Python，假设 `rA` 恰好就是 `RSP`。
 
@@ -126,7 +126,7 @@ popq  %rsp          %rsp ← M[s]
 
 一个把旧栈顶的地址存到新栈顶，一个把旧栈顶的内容拿来当新栈顶的地址。连机器码都很对称，`a0 4f` 和 `b0 4f`，同一个 `4`，同一个 `rA` 字段，方向正好掉了个个儿。压栈的时候它是源，弹栈的时候它是目的。
 
-### 为什么偏偏是后写的赢？ {#duality}
+<span id="duality"></span>
 
 [另一道测试](https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/test/poptest.yo)故意在 `0xf8` 放了个 `0xabcd` 让我弹。ALU 兢兢业业算出 `valE = 0x100`，内存读出来 `valM = 0xabcd`，两边拿到的目的寄存器编号都是 4。听谁的？
 
@@ -138,7 +138,7 @@ popq  %rsp          %rsp ← M[s]
 
 在 Python 的 [write_back()](https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/cpu.py#L363-L393) 里我让 E 先写，M 再覆写。可要真在电路上画，完全可以在写口前做优先级选择，撞上同一个寄存器就只让 `valM` 写进去。那个 `0x100` 在 ALU 输出端出现过，`%rsp` 本身大可以一刻都没变成过 `0x100`。
 
-## 那 self.valE 在 CPU 里是个什么东西？ {#state}
+## SEQ 的组合逻辑与 PIPE 的流水线寄存器 {#state}
 
 这个问题困扰我的时间比上面两道题还长。打开 `cpu.py`，`self.PC`、`self.valA`、`self.valE` 排排坐，都是实例属性。凭什么第一个叫程序计数器，后面几个我就含含糊糊地叫它们「临时变量」？临时寄存器吗？
 
@@ -171,7 +171,7 @@ valP   →   D_valP  →   E_valA  →   M_valA  →  写入栈
 
 CS:APP 第二章花了好大篇幅讲无符号数、有符号数、补码。当时题也做得出来，总觉得隔了层雾。比如说 −1 的二进制表示全是 1，8 位我会写，64 位我也会写。那 Python 的 `int` 没有事先约好位宽，`-1 & x` 怎么就敢保证无论我把 `x` 写多大，结果都是 `x`？
 
-### 无穷多个 1 加起来等于 −1？ {#minus-one}
+<span id="minus-one"></span>
 
 先从右往左写几个。
 
@@ -194,7 +194,7 @@ $$
 
 当然 [Python 对整数位运算的约定](https://docs.python.org/3/library/stdtypes.html#bitwise-operations-on-integer-types)只需要效果等同于无限符号扩展，内存里真要存无穷多个 1 就完了。
 
-### 既然最后都要截掉，干吗还要算出来？ {#ring}
+<span id="ring"></span>
 
 写模拟器的时候我恰好又要往反方向走，手上有个任意精度的整数，得让它表现得像个 64 位的寄存器。
 
