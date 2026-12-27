@@ -400,7 +400,7 @@ main.reading>:not(#reader){display:none}
 <body>
 <header>
 <div class="brand"><svg viewBox="0 0 36 36"><defs><linearGradient id="g" x2=".85" y2="1"><stop stop-color="#62f2ec"/><stop offset=".48" stop-color="#659aff"/><stop offset="1" stop-color="#dba2ff"/></linearGradient></defs><path fill="url(#g)" d="M18 1 35 11 18 21 1 11ZM1 15l17 10 17-10v5L18 30 1 20Zm0 9 17 10 17-10v3L18 37 1 27Z"/></svg>Y86-64 <small>SEQ</small></div>
-<nav id="views"><button id="guide-tab">分支讲解</button><button id="read-tab">程序全览</button><button id="show-program">数据通路</button><button id="history">执行轨迹</button><button id="show-source">源码答辩 <kbd>C</kbd></button></nav>
+<nav id="views"><button id="read-tab">程序全览</button><button id="guide-tab">分支讲解</button><button id="show-program">数据通路</button><button id="history">执行轨迹</button><button id="show-source">源码答辩 <kbd>C</kbd></button></nav>
 <div class="tools"><button id="quick">答辩速查 <kbd>Q</kbd></button><button id="experiment-toggle" title="立即数实验" data-icon="lab"></button><button id="theme" data-icon="sun" title="切换明暗主题"></button><button id="presentation" data-icon="expand" title="投影模式"></button><button id="help" data-icon="help" title="操作指南与许可"></button></div>
 </header>
 <main>
@@ -456,13 +456,13 @@ main.reading>:not(#reader){display:none}
     </div>
 
 <div class="instruction-nav"><button id="back-ins" title="上一条指令 Shift + ←">‹</button>指令<button id="forward-ins" title="下一条指令 Shift + →">›</button></div><div class="scrub"><div id="anchors"></div><div id="ticks"></div><input id="timeline" type="range" min="0" max="37" value="1" aria-label="执行进度"></div>
-<select id="step-mode" title="自动播放粒度" aria-label="自动播放粒度"><option value="phase">逐阶段</option><option value="instruction">逐指令</option></select><output id="position"></output>
+<select id="step-mode" title="播放粒度，程序全览中的左右键同步切换" aria-label="自动播放粒度"><option value="phase">逐阶段</option><option value="instruction">逐指令</option></select><output id="position"></output>
 <select id="speed" aria-label="播放速度"><option value="2100">0.5x</option><option selected value="1050">1x</option><option value="700">1.5x</option><option value="525">2x</option><option value="350">3x</option></select></div>
 
 </section>
 <dialog id="topics"><form method="dialog"><button>关闭</button></form><h2>答辩速查</h2><p>选择问题，直接定位到对应的指令、阶段和源码。</p><div id="topic-list"></div></dialog>
 <dialog id="guide"><form method="dialog"><button>关闭</button></form><h2>操作指南</h2>
-<p>← / → 单步　Shift + ← / → 切换指令<br>空格 播放或暂停　Home / End 首尾跳转<br>数字 1–6 切换阶段　P 固定或取消快照</p>
+<p>程序全览中 ← / → 默认逐指令，可切换为逐阶段。其他视图中 ← / → 逐阶段。<br>Shift + ← / → 切换指令<br>空格 播放或暂停　Home / End 首尾跳转<br>数字 1–6 切换阶段　P 固定或取消快照</p>
 <p>点击地址左侧的圆点设置断点，自动播放会在该地址取指时暂停。点击数据通路中的部件可查看说明。蓝色表示读取，薄荷绿表示写入。</p>
 <p>点击阶段信号可跳到对应阶段。在 prog1.yo 选择首条指令的立即数字节，点击二进制位可翻转并重新计算。</p><p>固定快照后，机器状态与阶段信号会显示相对该步的变化。未固定时默认与上一步比较。阶段信号保留模拟器的暂存值，可能来自上一条指令。</p>
 <p>内置 test/ 全部 21 个用例。左栏按执行顺序排列，循环按出现次数展开。源码中点击高亮行查看执行前的局部变量，按 [ 和 ] 回放调用顺序。右栏始终显示阶段结束值。在源码答辩里点击另一条指令会保留当前阶段，若该阶段未调用则回到取指。Q 打开答辩速查，C 切换源码与通路，T 打开轨迹。原始轨迹来自 cpu.py，立即数实验在浏览器中重新计算。</p>
@@ -1143,7 +1143,7 @@ function drawEdges(){
    g.setAttribute("aria-label",desc);
    g.onclick=()=>{
     const i=ids.includes(current().idx)?current().idx:ids.find(i=>i>current().idx)??ids[0];
-    if(i===current().idx&&current().phase===6&&i+1<program.length)select(frames.findIndex(f=>f.idx===i+1&&f.phase===1));
+    if(i===current().idx&&current().phase===6&&i+1<program.length)moveInstruction(1);
     else go(i+1);
     updatePaper(true);
    };
@@ -1278,20 +1278,20 @@ function view(id){
  $("program-view").hidden=id!=="show-program";
  $("source-view").hidden=id!=="show-source";
  $("matrix").hidden=id!=="history";
- if(id==="history")drawHistory();
+ renderProgress();
  if(id==="show-source")renderCode();
  if(id==="show-program")updateWireGeometry();
 }
 function drawHistory(){
  const m=$("matrix");
- m.replaceChildren(element("h2","","指令 × 阶段"));
+ m.replaceChildren(element("h2","","指令 × 阶段 · 00 初态，01 首次取指"));
  const grid=element("div","grid");
  grid.append(element("span","","地址"),...phases.slice(1).map(p=>element("span","",p[0])));
  program.forEach(({pc},idx)=>{
    grid.append(element("code","",hexAddress(pc)));
    for(let j=1;j<=6;j++){
      const i=frames.findIndex(f=>f.idx===idx&&f.phase===j);
-     const b=element("button",i>=0&&i<cursor?"done":"",i<0?"—":String(i+1).padStart(2,"0"));
+     const b=element("button",i>=0&&i<cursor?"done":"",i<0?"—":String(i).padStart(2,"0"));
      b.disabled=i<0;
      b.title=assemblyFor(idx)+" · "+phases[j][0];
      b.setAttribute("aria-current",i===cursor);
@@ -1310,7 +1310,7 @@ function decorate(){
  if(atBreak() && timer===null)$("run-status").textContent="断点 · "+hexAddress(rowNow().pc)+" · "+terminalName[current().s.STAT];
  $("pin").setAttribute("aria-pressed",pinned!==null);
  $("pin").title=pinned===null?"固定当前快照进行对比 (P)":"取消固定 (P)";
- $("compare").textContent=pinned===null?"与上一步对比":"对比第 "+(pinned+1)+" 步 · "+hexAddress(program[frames[pinned].idx].pc)+" "+phases[frames[pinned].phase][0];
+ $("compare").textContent=pinned===null?"与上一步对比":"对比第 "+pinned+" 步 · "+hexAddress(program[frames[pinned].idx].pc)+" "+phases[frames[pinned].phase][0];
  $("compare").classList.toggle("fixed",pinned!==null);
  stages.forEach((b,i)=>b.classList.toggle("past",i+1<phase));
  if(!$("matrix").hidden)drawHistory();
@@ -1568,6 +1568,7 @@ function buildListing(){
   button.dataset.instruction = idx;
   button.append(element("span","pc",hexAddress(instruction.pc)),element("span","asm"));
   button.addEventListener("click",()=>{
+    if(byInstruction())return go(idx+1);
     const wanted=$("source-view").hidden?1:current().phase||1;
     const step=frames.findIndex(f=>f.idx===idx&&f.phase===wanted);
     select(step>=0?step:frames.findIndex(f=>f.idx===idx&&f.phase===1));
@@ -1587,6 +1588,7 @@ function buildListing(){
   button.title = hexAddress(instruction.pc) + " " + instruction.asm;
   button.setAttribute("aria-label","跳转到 " + hexAddress(instruction.pc));
   button.addEventListener("click",()=>{
+    if(byInstruction())return go(idx+1);
     const wanted=$("source-view").hidden?1:current().phase||1;
     const step=frames.findIndex(f=>f.idx===idx&&f.phase===wanted);
     select(step>=0?step:frames.findIndex(f=>f.idx===idx&&f.phase===1));
@@ -1616,6 +1618,17 @@ function renderAssembly(text) {
   return tokens;
 }
 
+function byInstruction(){
+  return !reader.hidden && $("step-mode").value==="instruction";
+}
+function stepBy(dir){
+  if(byInstruction())moveInstruction(dir);
+  else select(cursor+dir);
+}
+function rewind(){
+  if(byInstruction())go(1);
+  else select(0);
+}
 function renderProgress() {
   const {idx,phase,s} = current();
   for (const [i,button] of stages.entries()) {
@@ -1632,9 +1645,11 @@ function renderProgress() {
     text.replaceChildren(...renderAssembly(assemblyFor(i)));
   }
   const last = frames.length - 1;
+  const whole=byInstruction();
+  const pos=whole?idx:cursor, max=whole?program.length-1:last;
   for (const [i,{button,tick}] of anchors.entries()) {
     const frameIndex = frames.findIndex(frame=>frame.idx===i && frame.phase===1);
-    const at = frameIndex / last * 100 + "%";
+    const at = (whole?i:frameIndex) / Math.max(1,max) * 100 + "%";
     button.title = hexAddress(program[i].pc)+" "+assemblyFor(i);
     button.textContent=program.length>7?"#"+(i+1):hexAddress(program[i].pc);
     button.hidden=program.length>7&&i%Math.ceil((program.length-1)/6)!==0;
@@ -1642,14 +1657,18 @@ function renderProgress() {
     tick.style.left = at;
     button.classList.toggle("current",idx===i);
   }
-  $("timeline").max = last;
-  $("timeline").value = cursor;
-  $("timeline").style.setProperty("--progress", cursor / last * 100 + "%");
-  $("timeline").setAttribute("aria-valuetext", hexAddress(rowNow().pc) + " " + phases[phase][0] + "，第 " + (cursor + 1) + " 步");
-  $("position").textContent = String(cursor + 1).padStart(2,"0") + " / " + frames.length;
-  $("reset").disabled = cursor === 0;
-  $("prev").disabled = cursor === 0;
-  $("next").disabled = cursor === last;
+  const timeline=$("timeline");
+  timeline.min=whole?1:0;
+  timeline.max=whole?program.length:last;
+  timeline.value=whole?idx+1:cursor;
+  timeline.style.setProperty("--progress",pos/Math.max(1,max)*100+"%");
+  const label=whole?"指令 "+(idx+1)+" / "+program.length:
+    (cursor===0?"初态 00":"阶段 "+String(cursor).padStart(2,"0"))+" / "+last;
+  timeline.setAttribute("aria-valuetext",label+" · "+hexAddress(rowNow().pc)+" "+phases[phase][0]);
+  $("position").textContent=label;
+  $("reset").disabled = whole?cursor===finish(1):cursor===0;
+  $("prev").disabled = pos===0;
+  $("next").disabled = pos===max;
   $("end").disabled = cursor === last;
   const playLabel = timer !== null ? "暂停" : (cursor === last ? "重播" : "播放");
   $("play").innerHTML = icon(timer!==null?"pause":cursor===last?"repeat":"play");
@@ -1766,7 +1785,7 @@ function loadCase(name){
  stop();caseName=name;reference=library.cases[name];program=reference.program;frames=reference.frames;
  variant=10n;pinned=null;breaks.clear();sourceMode="path";cursor=1;selectedByte=0;
  $("immediate").value="10";$("experiment-toggle").hidden=name!=="prog1.yo";
- buildListing();select(1);$("program").blur();
+ buildListing();select(byInstruction()?finish(1):1);$("program").blur();
 }
 function focusRow(container,row){
  if(!row||!container.clientHeight)return;
@@ -1775,6 +1794,7 @@ function focusRow(container,row){
 }
 function moveInstruction(dir){
  const idx=Math.max(0,Math.min(program.length-1,current().idx+dir));
+ if(!reader.hidden)return go(idx+1);
  select(frames.findIndex(f=>f.idx===idx&&f.phase===1));
 }
 function jumpTopic(name,mnemonic,p,occ=0){
@@ -1848,13 +1868,14 @@ function togglePlay() {
     stop();
     return;
   }
-  if (cursor === frames.length-1) select(0);
+  if (cursor === frames.length-1) rewind();
   if(eventIndex>=0){eventIndex=-1;sourceMode="path";renderCode()}
   timer = window.setInterval(()=>{
     let next=cursor+1;
     if((!$("tour").hidden||!reader.hidden)&&$("step-mode").value==="instruction"){
       const n=current().idx+1;
       next=cursor<finish(n)?finish(n):finish(n+1);
+      if(next<0){stop();return}
       if(frames[next].idx!==current().idx && breaks.has(program[frames[next].idx].pc))
         next=frames.findIndex(f=>f.idx===n&&f.phase===1);
     }else if($("step-mode").value==="instruction"){
@@ -1886,13 +1907,17 @@ $("theme").onclick=()=>{
  $("theme").innerHTML=icon(light?"moon":"sun");
  updateWireGeometry();
 };
-$("reset").addEventListener("click",()=>select(0));
-$("prev").addEventListener("click",()=>select(cursor-1));
-$("next").addEventListener("click",()=>select(cursor+1));
+$("reset").addEventListener("click",rewind);
+$("prev").addEventListener("click",()=>stepBy(-1));
+$("next").addEventListener("click",()=>stepBy(+1));
 $("end").addEventListener("click",()=>select(frames.length-1));
 $("play").addEventListener("click",togglePlay);
-$("timeline").addEventListener("input",event=>select(Number(event.target.value)));
-$("step-mode").onchange=()=>$("step-mode").blur();
+$("timeline").addEventListener("input",event=>byInstruction()?go(Number(event.target.value)):select(Number(event.target.value)));
+$("step-mode").onchange=()=>{
+  $("step-mode").blur();
+  stop();
+  if(byInstruction())go(current().idx+1);
+};
 $("speed").addEventListener("change",()=>{
   $("speed").blur();if (timer !== null) { stop(); togglePlay(); }
 });
@@ -1945,9 +1970,9 @@ document.addEventListener("keydown",event=>{
   else if(event.shiftKey && ["ArrowRight","ArrowLeft"].includes(event.key))moveInstruction(event.key==="ArrowRight"?1:-1);
   else if(/^[1-6]$/.test(event.key)) stages[Number(event.key)-1].click();
   else if(event.key.toLowerCase()==="p") $("pin").click();
-  else if (event.key === "ArrowRight") select(cursor+1);
-  else if (event.key === "ArrowLeft") select(cursor-1);
-  else if (event.key === "Home") select(0);
+  else if (event.key === "ArrowRight") stepBy(+1);
+  else if (event.key === "ArrowLeft") stepBy(-1);
+  else if (event.key === "Home") rewind();
   else if (event.key === "End") select(frames.length-1);
   else if (event.key === " " && !target.closest("summary")) togglePlay();
   else return;
@@ -1956,7 +1981,7 @@ document.addEventListener("keydown",event=>{
 loadCase(demo);
 $("step-mode").value="instruction";
 const showBranch=location.hash==="#branch";
-view(showBranch||location.hash==="#listing"?"read-tab":"guide-tab");
+view(location.hash==="#tour"?"guide-tab":"read-tab");
 go(showBranch?15:1);
 if(showBranch)paper.scrollTop=activeLine.offsetTop-paper.clientHeight*.38;
 </script>
