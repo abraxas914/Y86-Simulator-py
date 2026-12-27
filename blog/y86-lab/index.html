@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>程序装进内存以后，CPU 怎么知道下一条指令在哪儿？ · Y86 Lab</title>
-<meta name="description" content="用 Python 写一个 Y86-64 模拟器，从两次指向 0x038 的指针讲起，看看取指、跳转、栈和补码是怎么连起来的。">
+<title>agent 时代的 Arch Lab 札记</title>
+<meta name="description" content="复旦大学 2026 年秋季学期 ICS Final Project。写完一个 Y86-64 CPU simulator，我才搞清楚 call 后面那个地址到底去了哪里。">
 <link rel="canonical" href="https://abraxas914.github.io/Y86-Simulator-py/blog/y86-lab/">
 <style>
 *{box-sizing:border-box}
@@ -76,231 +76,178 @@ try{document.documentElement.dataset.theme=localStorage.getItem('y86-reading')||
 <main>
 <article>
 <div class="meta"><b>CS:APP / Y86 Lab</b> <span>abraxas914</span> <time datetime="2026-12-27">2026.12.27</time></div>
-<h1>程序装进内存以后，<br>CPU 怎么知道下一条指令在哪儿？</h1>
-<p>学 CS:APP 的时候，讲到一个程序是怎么跑起来的，我一直有一段没想明白。</p>
-<p>前面我大概能讲清楚。编译、汇编，得到可重定位目标文件，链接器把它们链接成可执行文件，加载器把程序映射到进程的虚拟地址空间。再往后，假设连入口地址都已经放进 PC（在 x86-64 里叫 RIP）了。</p>
-<p><strong>我现在知道第一条指令在哪儿了。第二条呢？</strong></p>
-<p>这个问题放到 Arm 的 A64 指令集里，如果顺序执行，PC 加 4 就可以了。可 x86-64 的指令是变长的。哪怕只实现一个简化了很多的 Y86-64，我在写取指的时候也得先想清楚，我凭什么知道这一次该读几个字节？等到最后更新 PC 的时候，还要再判断一遍吗？</p>
-<p>这次 pre 我用来演示的是一个给四个数取绝对值再求和的<a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/test/abs-asum-jmp.yo">小程序</a>。有个地方我觉得挺有意思。<a target="_blank" rel="noopener" href="../../#step=3">第 3 步</a>，PC 指向 <code>0x038</code>，程序开始执行 <code>main</code>。<a target="_blank" rel="noopener" href="../../#step=43">第 43 步</a>，遍历数组的指针也走到了 <code>0x038</code>。</p>
-<p>也就是说，我要是再多读一个数，就要把 <code>main</code> 的前八个字节当成数组元素来求绝对值了。</p>
-<h2 id="fetch">取指的时候，已经知道该加几了</h2>
-<p>把这个程序开头的三行抄下来。</p>
-<pre class="text"><code>0x000: 30f40002000000000000 | irmovq stack, %rsp
-0x00a: 803800000000000000   | call main
-0x013: 00                   | halt</code></pre>
-<p>我看这个文件的时候，其实有点作弊。第二行开头写着 <code>0x00a</code>，两行地址一减，第一条指令有多长就出来了。但我们写的模拟器省去了链接和加载的大部分细节，<a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/cpu.py#L444-L461">load_program()</a> 按地址把机器码填进内存，PC 从 0 开始。留给取指阶段的就只有这些字节。</p>
-<pre class="text"><code>30 f4 00 02 00 00 00 00 00 00 80 38 00 00 00 00 00 00 00 00</code></pre>
-<p>第三个字节和最后一个字节都是 <code>00</code>。为什么一个是栈地址的一部分，另一个就成了 <code>halt</code>？</p>
-<h3 id="length">两个独立的 if</h3>
-<p>先读 <code>30</code>。一个字节写成两个十六进制位，高四位是 <code>icode</code>，低四位是 <code>ifun</code>。这里的 3 已经告诉我这条指令是 <code>irmovq</code>。既然是把一个立即数送进寄存器，后面就得交代两件事。送到哪个寄存器？送进去的数是多少？</p>
-<p>接着读一个字节 <code>f4</code>，低四位的 4 代表 <code>%rsp</code>，高四位的 F 表示这个位置不用寄存器。再读八个字节，按小端序解出来是 <code>0x200</code>。刚才那个 <code>00</code> 正好是这个数的最低字节。</p>
-<p>所以我觉得 Y86-64 的编码很巧。<strong>首字节里没有专门留几位写长度，可只看高四位，就已经能把整条合法指令的长度推出来了。</strong> 真正的 x86-64 要复杂得多，还可能涉及前缀、多字节操作码和不同的寻址方式。</p>
-<p><a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/cpu.py#L157-L231">fetch()</a> 里跟长度有关的逻辑，抽出来就这么几行。</p>
+<h1>agent 时代的 Arch Lab 札记</h1>
+<blockquote>
+<p><em>复旦大学 2026 年秋季学期计算机系统导论/ICS - Final Project</em></p>
+</blockquote>
+<p>我选金城老师这门 ICS，其实就是想给自己设置一个外部约束，能在一个期限内啃完（至少全部翻一遍）CS:APP 这块砖头。果不其然，一个学期过去，连一半篇幅都够不到，实现一个非流水线的 SEQ CPU toy 都掉了层皮。（应该说，即便是 DeepSeek，zero shot 应该都能刷满分，但我理解起来的 throughput 才是最大的瓶颈。）</p>
+<p>不管怎么说，做完这个 CPU simulator 的 lab，至少还是帮我串起来了 CS:APP 第一部分的绝大多数内容。从第二章的数据表示，到流水线、程序性能，尤其是一些 Python 和 C 的语言特性上的差别，之前很难想象会在同一个地方碰到。趁刚 pre 完，先记几条在这里，看看后面还有没有继续增补的机会。</p>
+<p>P.S. 万分感谢和强烈推荐 <a href="https://github.com/zhuozhiyongde/Introduction-To-Computer-System-2023Fall-PKU">zhuozhiyongde 大佬的 ICS 博客</a>，不论是视觉设计还是行文分享都酷毙了。（希望我也能积累出如此绵绵不绝的数字记忆。）</p>
+<h2 id="fetch">取指、PC 更新与变长指令集体系结构</h2>
+<p>我一开始想搞清楚的事情其实特别简单。假设前面编译、汇编、链接这一堆事情都已经做完了，可执行文件也加载好了，甚至我已经知道了入口地址。然后呢？</p>
+<p>以前读汇编，读到 <code>call main</code>，很自然地就把视线移到 <code>main:</code> 那一行去，等读到 <code>ret</code> 再移回来。现在要我写一个 CPU，最麻烦的恰恰是我眼睛挪来挪去的这几下。内存里又没有换行符给我分隔指令，我怎么知道这一行读到哪里算完？何况刚刚还读得好好的，怎么突然又要跳到另一个地方去读了？</p>
+<p>拿这次 pre 用的 <a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/test/abs-asum-jmp.yo">abs-asum-jmp.yo</a> 来说，开头三行长这样。</p>
+<pre><code>0x000   30f40002000000000000   irmovq stack, %rsp
+0x00a   803800000000000000     call main
+0x013   00                     halt</code></pre>
+<p>我们把链接和加载的细节都省了，<a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/cpu.py#L444-L461">load_program()</a> 照着左边的地址把中间那一列填进内存，PC 从 0 开始跑。站在 PC 的视角再看一眼。</p>
+<pre><code>30 f4 00 02 00 00 00 00 00 00 80 38 00 00 00 00 00 00 00 00</code></pre>
+<p>最后一长串的 <code>00</code> 里，有一个 <code>00</code> 是停机指令。凭什么偏偏是最后一个？</p>
+<h3 id="length">两个 if 就够了</h3>
+<p>Y86-64 在这里给我开了个很大的方便之门。<strong>只要我站对了起点，看第一个字节就知道整条指令有多长。</strong> 一个字节写成两个十六进制数码，前一个是 <code>icode</code>，后一个是 <code>ifun</code>。甚至判断长度连后一个都用不着，加减与异或在这个问题上毫无区别。</p>
+<p>把 <a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/cpu.py#L207-L231">fetch()</a> 里真正读数和检查异常的部分抽掉，我的游标就走了这么几步。</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>cursor <span class="op">=</span> <span class="va">self</span>.PC <span class="op">+</span> <span class="dv">1</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">self</span>.icode <span class="kw">in</span> REG_BYTE:</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    reg_byte <span class="op">=</span> <span class="va">self</span>.read_mem(cursor, <span class="dv">1</span>)</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    cursor <span class="op">+=</span> <span class="dv">1</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">self</span>.icode <span class="kw">in</span> CONSTANT:</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.valC <span class="op">=</span> <span class="va">self</span>.read_mem(cursor, <span class="dv">8</span>)</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    cursor <span class="op">+=</span> <span class="dv">8</span></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="va">self</span>.valP <span class="op">=</span> cursor</span></code></pre></div>
-<p>第一个 <code>if</code> 问的是编码里有没有寄存器字节。这里措辞得很小心。比如 <code>call</code> 明明要用栈指针，但只要说了是 <code>call</code>，用哪个寄存器就已经确定了，没必要再花一个字节写一遍。</p>
-<p>第二个 <code>if</code> 问有没有八字节的常数 <code>valC</code>。同样这八个字节，在 <code>irmovq</code> 里是立即数，在 <code>mrmovq</code> 里是相对于基址的位移，到了 <code>call</code> 里又成了目标地址。</p>
-<div class="scroll"><table>
-<thead>
-<tr>
-<th style="text-align: center;">寄存器字节</th>
-<th style="text-align: center;">常数字段</th>
-<th style="text-align: center;">总长</th>
-<th style="text-align: left;">例子</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align: center;">无</td>
-<td style="text-align: center;">无</td>
-<td style="text-align: center;">1</td>
-<td style="text-align: left;"><code>ret</code></td>
-</tr>
-<tr>
-<td style="text-align: center;">有</td>
-<td style="text-align: center;">无</td>
-<td style="text-align: center;">2</td>
-<td style="text-align: left;"><code>addq %rax, %rbx</code></td>
-</tr>
-<tr>
-<td style="text-align: center;">无</td>
-<td style="text-align: center;">有</td>
-<td style="text-align: center;">9</td>
-<td style="text-align: left;"><code>call main</code></td>
-</tr>
-<tr>
-<td style="text-align: center;">有</td>
-<td style="text-align: center;">有</td>
-<td style="text-align: center;">10</td>
-<td style="text-align: left;"><code>irmovq stack, %rsp</code></td>
-</tr>
-</tbody>
-</table></div>
-<p>这两个条件可以同时成立，所以是两个 <code>if</code>。第一条指令取完，游标从 0 走到 1，再到 2，最后停在 10，也就是 <code>0x00a</code>。我最开始想找的那个「第二行行首」，就是这么算出来的。</p>
-<h2 id="return">到了更新 PC 的时候，还剩什么要做？</h2>
-<p>再往下走一条就知道了。</p>
-<p><a target="_blank" rel="noopener" href="../../#step=2">第 2 步</a>，<code>call main</code> 从 <code>0x00a</code> 开始，占九个字节。取完以后，<code>valP = 0x013</code>，<code>valC = 0x038</code>。如果我问「下一条指令在哪儿」，说的是紧挨着这条指令排在内存里的那一条，答案是 <code>0x013</code>。说的是 CPU 下一条要执行的指令，答案又成了 <code>0x038</code>。</p>
-<p>前面我一直把这两件事混在一起，才会觉得更新 PC 的时候还得再加一次。其实加法在取指的时候就做完了。到了 <a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/cpu.py#L395-L412">update_pc()</a>，剩下的是选择。</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">self</span>.icode <span class="op">==</span> I_CALL <span class="kw">or</span> (<span class="va">self</span>.icode <span class="op">==</span> I_JMP <span class="kw">and</span> <span class="va">self</span>.Cnd):</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.PC <span class="op">=</span> <span class="va">self</span>.valC</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="cf">elif</span> <span class="va">self</span>.icode <span class="op">==</span> I_RET:</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.PC <span class="op">=</span> <span class="va">self</span>.valM</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.PC <span class="op">=</span> <span class="va">self</span>.valP</span></code></pre></div>
-<p>光看这几行，很容易漏掉 <code>call</code> 对 <code>valP</code> 的使用。得往前翻到<a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/cpu.py#L350-L358">访存阶段</a>才能看到它。</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> <span class="va">self</span>.valP <span class="cf">if</span> <span class="va">self</span>.icode <span class="op">==</span> I_CALL <span class="cf">else</span> <span class="va">self</span>.valA</span></code></pre></div>
-<p>我们平时说「调用函数的时候把返回地址压栈」，这个返回地址具体从哪儿来？就是刚刚为了搞清楚一条变长指令有多长，一路往后挪的那个游标，最后停下来的位置。</p>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">self</span>.icode <span class="kw">in</span> REG_BYTE:</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    cursor <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">self</span>.icode <span class="kw">in</span> CONSTANT:</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    cursor <span class="op">+=</span> <span class="dv">8</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="va">self</span>.valP <span class="op">=</span> cursor</span></code></pre></div>
+<p>第一个问题，要不要再读一个字节来装寄存器编号？第二个问题，有没有一个 8 字节的常数？这两个问题可以同时答「要」，所以是两个 <code>if</code>。至于读到的这个常数是立即数、相对基址的位移，还是要跳过去的绝对地址，等用到它再说。</p>
+<p>于是 <code>30</code> 后面跟一个 <code>f4</code>（<code>f</code> 空着，<code>4</code> 是 <code>%rsp</code>），再跟小端序的 <code>0x200</code>，一共 10 字节。走到 <code>80</code>，这次没有寄存器字节，紧跟着的 8 字节读出来是 <code>0x038</code>。到这里恰好用掉了 19 个字节，剩下的那个 <code>00</code> 才轮到被当作指令读。</p>
+<p>我口述的时候老说 PC 有时候加 8。8 其实只是后面那一截，算上开头那个字节，整个 lab 里只有 <strong>1、2、9、10</strong> 四种长度。</p>
+<h3 id="x86">x86-64 到底恶心在哪里？</h3>
+<p>光说 x86 和 Y86 都是变长的，很容易让我产生一种错觉，仿佛把上面两个集合扩充一下，大不了再多写几个 <code>if</code>，也就差不多了。拿 CS:APP 第三章里再熟悉不过的 <code>movq</code> 试一下。下面三条我都让汇编器转了一遍。</p>
+<pre><code>movq (%rax), %rdx              48 8b 10
+movq 8(%rax,%rcx,4), %rdx      48 8b 54 88 08
+movq 1024(%rax,%rcx,4), %rdx   48 8b 94 88 00 04 00 00</code></pre>
+<p>好，头两个字节都给你了，<code>48</code> 是 REX.W 前缀，<code>8b</code> 也告诉你要做什么了。请问 PC 加几？</p>
+<p>尤其看后两行，我只把数组的起始偏移从 8 改成了 1024。要是换成 Y86 的两条同寄存器、不同位移的 <code>mrmovq</code>，只有最后那个常数字段会变。结果变的第一个字节居然是前面的 <code>54</code>。</p>
+<pre><code>         mod  reg  r/m
+0x54      01  010  100
+0x94      10  010  100</code></pre>
+<p>这个字节叫 ModR/M。这里 <code>010</code> 选中了目的寄存器 <code>%rdx</code>，<code>100</code> 提醒我还得往后读一个 SIB 字节，才知道基址、下标和倍数（<code>88</code> 对应 <code>%rax + %rcx * 4</code>）。最前面两位从 <code>01</code> 变成 <code>10</code>，位移就从 1 字节变成了 4 字节。1024 塞不进有符号的 8 位，连带着后面所有指令的位置都往后挪了 3 个字节。感兴趣可以翻翻 <a href="https://github.com/torvalds/linux/blob/master/arch/x86/lib/insn.c">Linux 里拆 x86 指令的代码</a>，顺着 <code>insn_get_modrm</code>、<code>insn_get_sib</code>、<code>insn_get_displacement</code> 读下去。</p>
+<p>这时候再回头看 Patterson 和 Hennessy 的 <em>Computer Organization and Design</em>（COD，RISC-V 版），第二章讲指令编码时那句 <em>simplicity favors regularity</em>，到第四章画单周期数据通路才显得特别实在。只考虑书里那组 32 位基础指令，PC 一出来，一边取指，一边就可以放心大胆地算 PC + 4。甚至还没看到任何一个 bit，后面三条顺序指令的起点我都能给你标出来。</p>
+<p><a href="https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/Learn%20the%20Architecture/Armv8-A%20Instruction%20Set%20Architecture.pdf">Arm 的 A64</a> 也是每条 4 字节。（这里得限定一下，Arm 还有 T32，RISC-V 也有压缩指令扩展，拿 RISC 和定长直接画等号就草率了。）</p>
+<p>假如一个周期想同时送好几条指令去译码，刚才这点差别就很要命了。给你一排 x86 字节，第二个译码器该从哪儿开始读？第三个呢？总不能让大家排着队等我这个 Python 游标慢慢往后挪。于是有的 x86 处理器前端还专门做预译码，提前标出指令边界。我原来觉得 <code>8(%rax,%rcx,4)</code> 这个写法真方便，脑子里想的全是算地址的 ALU，压根没想过光是把它从一排字节里切出来就够费事了。</p>
+<h3 id="return">call 后面明明就是 halt</h3>
+<p>回到<a target="_blank" rel="noopener" href="../../#step=2">第 2 步</a>。现在我有点尴尬，刚才费了半天劲，极其精确地算出了停机指令的地址 <code>0x013</code>，然后程序就要开始跑了。</p>
+<p>这大概是我第一次觉得，把取指和更新 PC 放在六个阶段的一头一尾还挺有意思的。取指的时候已经知道这条指令在内存里排到哪儿结束了，往后一个字节就是 <code>valP</code>。至于我究竟要去哪儿，得等后面的人把各自的活干完。<a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/cpu.py#L395-L412">update_pc()</a> 到手连加法都不用做了，挑一个就行。</p>
+<p><code>call</code> 最妙，两个地址它全要。把 <code>0x038</code> 交给 PC，把 <code>0x013</code> 压到栈上。等我读到 <code>main</code> 里面又有一个 <code>call</code>，我才发现，刚才看汇编的时候我偷偷用自己的脑子维护了一个栈。</p>
 <div class="scroll"><table>
 
 <thead>
 <tr>
-<th style="text-align: right;">步</th>
-<th style="text-align: left;">指令</th>
-<th style="text-align: left;">栈上的八个字节</th>
-<th style="text-align: left;">更新后的 PC</th>
+<th>执行到</th>
+<th>栈上发生的事</th>
+<th>下一条去哪里</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: right;"><a target="_blank" rel="noopener" href="../../#step=2">2</a></td>
-<td style="text-align: left;"><code>call main</code></td>
-<td style="text-align: left;">往 <code>0x1f8</code> 写入 <code>0x013</code></td>
-<td style="text-align: left;"><code>0x038</code></td>
+<td><a target="_blank" rel="noopener" href="../../#step=2">2 · call main</a></td>
+<td>在 <code>0x1f8</code> 存下 <code>0x013</code></td>
+<td><code>0x038</code></td>
 </tr>
 <tr>
-<td style="text-align: right;"><a target="_blank" rel="noopener" href="../../#step=5">5</a></td>
-<td style="text-align: left;"><code>call absSum</code></td>
-<td style="text-align: left;">往 <code>0x1f0</code> 写入 <code>0x055</code></td>
-<td style="text-align: left;"><code>0x056</code></td>
+<td><a target="_blank" rel="noopener" href="../../#step=5">5 · call absSum</a></td>
+<td>在 <code>0x1f0</code> 存下 <code>0x055</code></td>
+<td><code>0x056</code></td>
 </tr>
 <tr>
-<td style="text-align: right;"><a target="_blank" rel="noopener" href="../../#step=46">46</a></td>
-<td style="text-align: left;"><code>ret</code></td>
-<td style="text-align: left;">从 <code>0x1f0</code> 读出 <code>0x055</code></td>
-<td style="text-align: left;"><code>0x055</code></td>
+<td><a target="_blank" rel="noopener" href="../../#step=46">46 · ret</a></td>
+<td>从 <code>0x1f0</code> 读回 <code>0x055</code></td>
+<td><code>0x055</code></td>
 </tr>
 <tr>
-<td style="text-align: right;"><a target="_blank" rel="noopener" href="../../#step=47">47</a></td>
-<td style="text-align: left;"><code>ret</code></td>
-<td style="text-align: left;">从 <code>0x1f8</code> 读出 <code>0x013</code></td>
-<td style="text-align: left;"><code>0x013</code></td>
+<td><a target="_blank" rel="noopener" href="../../#step=47">47 · ret</a></td>
+<td>从 <code>0x1f8</code> 读回 <code>0x013</code></td>
+<td><code>0x013</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>最后这条 <code>ret</code> 在 <code>0x055</code>，自己只有一个字节。它算出来的 <code>valP</code> 恰好是 <code>0x056</code>，也就是刚刚返回的那个函数的入口。真要顺着往下走，<code>absSum</code> 又要算一遍了。</p>
-<h3 id="branch">除了 ret，valP 都会用到吗？</h3>
-<p>我 pre 完给自己记的第一条 comment 就是「除了 ret 之外，所有的 valP 都会被用到」。当时我想的是，连 <code>call</code> 都用到了啊。</p>
-<p>还有一个很容易忽略的例子，就在开头那个数组的循环里。</p>
-<pre class="text"><code>0x092  addq %r8, %rdi    # 指针往后挪 8 个字节
-0x094  subq %r9, %rsi    # 剩下的元素个数减 1
-0x096  jne  loop
-0x09f  ret</code></pre>
-<p><a target="_blank" rel="noopener" href="../../#step=36">第 36 步</a>，还剩一个数，<code>jne</code> 跳回 <code>0x077</code>。这一次算出的 <code>0x09f</code> 既没写进 PC，也没像 <code>call</code> 那样存起来。无条件的 <code>jmp</code> 每次都这样。</p>
-<p>最后一轮，数组指针从 <code>0x030</code> 加到 <code>0x038</code>。紧接着，计数从 1 减到 0，置位了零标志 ZF。<a target="_blank" rel="noopener" href="../../#step=45">第 45 步</a>，同一条 <code>jne</code> 这次才选了 <code>valP = 0x09f</code>，开始返回。（至于 <code>halt</code>，我们的实现读到它就停了，连新的 <code>valP</code> 都没算。）</p>
-<p>所以为什么没把 <code>main</code> 当成第五个数读进来？从头到尾都没有人检查过 <code>%rdi</code> 有没有越过数组末尾。只是这一次，<strong>PC 没再回到那条读内存的指令上去。</strong></p>
-<h2 id="stack">把 %rsp 自己压栈，再把栈顶弹给 %rsp</h2>
-<p>我记的第二条 comment 跟栈有关。原来准备 pre 的时候，<code>pushq %rsp</code> 和 <code>popq %rsp</code> 我是当成两道特例题分开准备的。后来把两条指令的机器码写在一起看，发现有意思的地方恰好在那个没变的字节上。</p>
-<pre class="text"><code>a0 4f    pushq %rsp
-b0 4f    popq  %rsp</code></pre>
-<h3 id="decode">同一个 rA，方向正好相反</h3>
-<p>先把 <code>%rsp</code> 换成 <code>%rax</code>。压栈要把 <code>%rax</code> 里的数搬到内存里，弹栈要把内存里的数搬到 <code>%rax</code> 里。两次 <code>%rax</code> 都写在 <code>rA</code> 这个字段里，一次是源操作数，一次是目的操作数。</p>
-<p>换回 <code>%rsp</code>，麻烦在于它还兼了一份差事。无论我显式写的是哪个寄存器，栈指针自己都得跟着减八或者加八。</p>
-<p>拿<a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/test/pushtest.yo">压栈测试</a>来说，原来 <code>%rsp = 0x100</code>。我得先知道新栈顶是 <code>0xf8</code>，才知道往哪儿写。那等我知道往哪儿写的时候，<code>%rsp</code> 会不会已经变成 <code>0xf8</code> 了？</p>
-<p>在 SEQ 里，译码时两个读口都去读 <code>%rsp</code>，读出来的 <code>valA</code> 和 <code>valB</code> 都是 <code>0x100</code>。接下来分两路走。</p>
-<pre class="text"><code>valA = 0x100  ──────────────────► 往内存里写的数
-valB = 0x100  ── 减 8 ──► 0xf8  ─► 写到内存的哪个地址</code></pre>
-<p>减八只发生在第二路。测试里紧接着用 <code>popq %rdx</code> 把刚才压进去的数取回来，读出来的确实是 <code>0x100</code>。</p>
-<h3 id="duality">弹栈时的「覆写」</h3>
-<p>反过来，<a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/test/poptest.yo">弹栈测试</a>先在 <code>0xf8</code> 放了一个 <code>0xabcd</code>。执行 <code>popq %rsp</code>，从旧栈顶读出来的 <code>valM</code> 是 <code>0xabcd</code>，栈指针加八算出来的 <code>valE</code> 是 <code>0x100</code>。两个结果都要写回 <code>%rsp</code>。</p>
-<p>这就是我在 <a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/cpu.py#L363-L393">write_back()</a> 里特意留意的两行赋值。</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> dstE <span class="op">!=</span> RNONE:</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.REG[dstE] <span class="op">=</span> <span class="va">self</span>.valE</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> dstM <span class="op">!=</span> RNONE:</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>.REG[dstM] <span class="op">=</span> <span class="va">self</span>.valM</span></code></pre></div>
-<p>普通的 <code>popq %rax</code> 两处都得写，一处更新 <code>%rsp</code>，一处更新 <code>%rax</code>。碰巧两个目的寄存器相同，后一次赋值就把前一次盖掉，最后 <code>%rsp = 0xabcd</code>。单看寄存器和内存的效果，相当于一条 <code>mrmovq 0(%rsp), %rsp</code>。</p>
-<p>我讲的时候用了「覆写」这个词。回头想想，这个先后顺序是 Python 带来的。硬件上完全可以在写入前判断两个端口是不是选中了同一个寄存器，冲突时让 M 口优先。到了时钟沿，<code>%rsp</code> 从 <code>0xf8</code> 直接变成 <code>0xabcd</code>，中间根本不用存一次 <code>0x100</code>。</p>
-<p>把这两件事放在一起，我觉得记一句话就够了。</p>
+<p>第 2 步算出来的 <code>valP</code>，到第 47 步才成了 PC，而且这时候它已经改名叫 <code>valM</code> 了。</p>
+<h3 id="branch">除了 ret，所有的 valP 都会用到？</h3>
+<p>pre 完我还特意给自己补了这么一条 comment。结果拿自己的 demo 一跑，讲得太满了。</p>
+<p>点开<a target="_blank" rel="noopener" href="../../#step=36">第 36 步</a>和<a target="_blank" rel="noopener" href="../../#step=45">第 45 步</a>。同一个地址，同一条 <code>jne loop</code>，算出来的 <code>valP</code> 当然也都是 <code>0x09f</code>。前一次还剩一个数没加，跳回 <code>0x077</code>，这个 <code>valP</code> 就白算了。后一次计数减到了零，才顺着 <code>0x09f</code> 走下去。无条件的 <code>jmp</code> 更是次次都白算。（我们这个版本遇到 <code>halt</code> 直接停，连算都省了。）</p>
+<p>所以我真正想记下来的是，<strong>光盯着最后 PC 选了谁，会漏掉 <code>call</code> 对 <code>valP</code> 的使用。</strong> 这个值要到<a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/cpu.py#L350-L358">访存阶段</a>去找。</p>
+<h2 id="stack">把栈顶指针本身压栈</h2>
+<p>我一直觉得把 <code>pushq</code> 翻译成「先把栈指针减 8，再把源操作数写到栈顶」非常通顺。直到有人让我 <code>pushq %rsp</code>。</p>
+<h3 id="decode">rA 到底往哪边走？</h3>
+<p><a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/test/pushtest.yo">这道测试</a>里原先 <code>%rsp = 0x100</code>。照我刚才那句话一字不差地翻译成 Python，假设 <code>rA</code> 恰好就是 <code>RSP</code>。</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>R[RSP] <span class="op">-=</span> <span class="dv">8</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>M[R[RSP]] <span class="op">=</span> R[rA]</span></code></pre></div>
+<p>完蛋，往 <code>0xf8</code> 里写了个 <code>0xf8</code>。明明我想保存的是 <code>0x100</code>。</p>
+<p>我后来觉得「栈顶」这个词实在太省事了，栈顶的地址、这个地址里存的东西、放这个地址的寄存器，讲快了全叫栈顶。索性把指令开始时的 <code>%rsp</code> 单拎出来叫 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>，再把压栈和弹栈摆到一起看。下面的 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math> 一次读写 8 字节。</p>
+<pre><code>pushq %rsp      M[s - 8] ← s
+popq  %rsp          %rsp ← M[s]</code></pre>
+<p>一个把旧栈顶的地址存到新栈顶，一个把旧栈顶的内容拿来当新栈顶的地址。连机器码都很对称，<code>a0 4f</code> 和 <code>b0 4f</code>，同一个 <code>4</code>，同一个 <code>rA</code> 字段，方向正好掉了个个儿。压栈的时候它是源，弹栈的时候它是目的。</p>
+<h3 id="duality">为什么偏偏是后写的赢？</h3>
+<p><a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/test/poptest.yo">另一道测试</a>故意在 <code>0xf8</code> 放了个 <code>0xabcd</code> 让我弹。ALU 兢兢业业算出 <code>valE = 0x100</code>，内存读出来 <code>valM = 0xabcd</code>，两边拿到的目的寄存器编号都是 4。听谁的？</p>
+<p>如果把这两道题分开背，我要记一个「先读」，再记一个「后写」。合起来其实就一句话。</p>
 <p><strong>指令附带的 ±8 不能干扰它显式写出的操作数。</strong></p>
-<p>压栈时，拿旧栈顶的地址，写到新栈顶指向的内存里。减八不能改掉要压进去的源操作数。弹栈时，从旧栈顶指向的内存里读出一个数，拿它当新的栈指针。加八不能盖过目的操作数。一个从寄存器到内存，一个从内存到寄存器，这就是我说的对偶。</p>
-<h2 id="bits">Python 的整数到底有多少位？</h2>
-<p>写这个 Lab 还有一个收获，跟第四章关系倒没那么大。</p>
-<p>第二章讲数据表示的时候，我们花了很多时间学无符号数、有符号数、补码。怎么算我会，但一直觉得隔了一层雾。比如说负数高位可以看成有无限多个 1。那我就把 1 一个一个往左添。</p>
-<pre class="text"><code>       1     1
-      11     3
-     111     7
-    1111    15
-   11111    31</code></pre>
-<p>怎么算都离 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math> 越来越远了。</p>
-<h3 id="minus-one">一串 1 怎么会趋向负一？</h3>
-<p>后来我发现，如果关心的是低位，这件事恰好可以反过来看。比如 15 和 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>，只看低四位，已经分不出来了。再往左添一个 1 得到 31，这次连低五位都分不出来了。</p>
-<p>数学上真有这样一种距离。两个不同的整数 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>,</mo><mi>y</mi></mrow><annotation encoding="application/x-tex">x,y</annotation></semantics></math>，如果从最低位起连续有 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math> 位相同，第 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">m+1</annotation></semantics></math> 位不同，也就是 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>−</mo><mi>y</mi></mrow><annotation encoding="application/x-tex">x-y</annotation></semantics></math> 恰好含有 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math> 个因子 2，就定义 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mn>2</mn><mrow><mi>−</mi><mi>m</mi></mrow></msup></mrow><annotation encoding="application/x-tex">d_2(x,y)=2^{-m}</annotation></semantics></math>。两个数相等时距离为零。这就是 2-adic 距离。</p>
-<p>在这个距离下，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mi>n</mi></msup><annotation encoding="application/x-tex">2^n</annotation></semantics></math> 是趋向于零的。于是连续 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math> 个 1 和 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math> 之间的距离是</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><msup><mn>2</mn><mi>n</mi></msup><mo>−</mo><mn>1</mn><mo>,</mo><mi>−</mi><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>d</mi><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><msup><mn>2</mn><mi>n</mi></msup><mo>,</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mn>2</mn><mrow><mi>−</mi><mi>n</mi></mrow></msup><mo>→</mo><mn>0</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">d_2(2^n-1,-1)=d_2(2^n,0)=2^{-n}\longrightarrow 0.</annotation></semantics></math></p>
-<p>我很喜欢这个解释。每往左添一个 1，按平时的距离算，离 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math> 远一倍。按 2-adic 距离算，离 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math> 近一半。</p>
-<p>其他负数也一样。比如 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>3</mn><mo>=</mo><mi>−</mi><mn>1</mn><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">-3=-1-2</annotation></semantics></math>，从全 1 里减掉二进制的 <code>10</code>，就得到 <code>…111101</code>。<a href="https://docs.python.org/3/library/stdtypes.html#bitwise-operations-on-integer-types">Python 的整数位运算</a>可以按这种无限符号扩展的方式理解。真要往寄存器里写，截到第 64 位就好了。</p>
-<h3 id="ring">哪些信息可以放心截掉？</h3>
-<p>我用 Python 模拟 64 位加减法，真正依赖的是剩余类环 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="double-struck">ℤ</mi><mi>/</mi><msup><mn>2</mn><mn>64</mn></msup><mi mathvariant="double-struck">ℤ</mi></mrow><annotation encoding="application/x-tex">\mathbb Z/2^{64}\mathbb Z</annotation></semantics></math> 的一个性质。低 64 位相同的整数代表同一个元素，拿其中任何一个去做加、减、乘，结果的低 64 位都一样。</p>
-<p>比如把 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math> 换成 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>+</mo><mi>k</mi><mo>⋅</mo><msup><mn>2</mn><mn>64</mn></msup></mrow><annotation encoding="application/x-tex">x+k\cdot 2^{64}</annotation></semantics></math>，加上同一个 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>，两份结果仍然差 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>⋅</mo><msup><mn>2</mn><mn>64</mn></msup></mrow><annotation encoding="application/x-tex">k\cdot 2^{64}</annotation></semantics></math>。乘上 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>，差就变成 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mi>y</mi><mo>⋅</mo><msup><mn>2</mn><mn>64</mn></msup></mrow><annotation encoding="application/x-tex">ky\cdot 2^{64}</annotation></semantics></math>，还是会被掩码整个截掉。</p>
-<p>那为什么我在 <a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/cpu.py#L305-L329">execute()</a> 里还得留着截断前的 <code>result</code>？看两次加法就很清楚。</p>
+<p>压栈附带的 −8 不能影响我原本要保存的值，译码时就把旧的 <code>%rsp</code> 读给 <code>valA</code>，随便 ALU 拿另一份去减。弹栈附带的 +8 也不能盖过我点名要写进去的值，所以最后 <code>%rsp = 0xabcd</code>。单看这条指令正常执行完的效果，写成 <code>mrmovq 0(%rsp), %rsp</code> 也一样。</p>
+<p>在 Python 的 <a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/cpu.py#L363-L393">write_back()</a> 里我让 E 先写，M 再覆写。可要真在电路上画，完全可以在写口前做优先级选择，撞上同一个寄存器就只让 <code>valM</code> 写进去。那个 <code>0x100</code> 在 ALU 输出端出现过，<code>%rsp</code> 本身大可以一刻都没变成过 <code>0x100</code>。</p>
+<h2 id="state">那 self.valE 在 CPU 里是个什么东西？</h2>
+<p>这个问题困扰我的时间比上面两道题还长。打开 <code>cpu.py</code>，<code>self.PC</code>、<code>self.valA</code>、<code>self.valE</code> 排排坐，都是实例属性。凭什么第一个叫程序计数器，后面几个我就含含糊糊地叫它们「临时变量」？临时寄存器吗？</p>
+<h3 id="wires">假如把 Python 停在两行之间</h3>
+<p>比如刚才的 <code>popq %rsp</code>，我在 E 写完、M 还没写的地方打个断点，确实能看到 <code>%rsp = 0x100</code>。但我没法在 SEQ 里找到对应的那个时钟沿。</p>
+<p>CS:APP §4.3.3 讲单周期实现的时候有条原则，<em>no reading back</em>。拿这条指令看，周期一开始寄存器文件就给出了旧的 <code>%rsp</code>。顺着一束线走到 ALU，可以算出它加 8 的结果；顺着另一束线走到数据内存，已经可以拿它去读栈了。仔细想想，我写 Python 的时候老老实实等 <code>execute()</code> 返回了才调 <code>memory_stage()</code>，这次读内存有哪一步需要等那个加法做完？</p>
+<p><strong>在 SEQ 里，<code>valE</code> 就是从 ALU 输出端牵出来的那 64 根线。</strong> <code>valA</code>、<code>valB</code> 是寄存器文件读口的信号，<code>valC</code> 来自指令里的常数字段，<code>valP</code> 来自 PC 加法器，<code>valM</code> 来自数据内存读口。我要用 Python 把这些线一根根接起来，只好给上游算出来的东西取个名字，留给下游的函数读。</p>
+<p>等到下一个时钟沿，该更新的 PC、寄存器文件、条件码、内存等状态一起更新。至于这几根线上刚才是什么值，下一条指令没义务记得。前面那个 <code>0x013</code> 能活过四十多条指令，全靠它在栈上有了份拷贝。</p>
+<h3 id="pipeline">加上流水线以后</h3>
+<p>反过来想，如果 <code>call</code> 还没来得及把返回地址写进内存，取指那边就已经在取别的指令了呢？这时候再拉一根长长的线，从取指那头一路接到访存，鬼知道传过来的是谁的 <code>valP</code>。</p>
+<p>这才有了我一直想找的那几个「临时寄存器」。翻到 CS:APP 的 PIPE 图，试着追一下 <code>call</code> 的返回地址，中途还挺容易跟丢。</p>
+<pre><code>取指        译码        执行        访存
+valP   →   D_valP  →   E_valA  →   M_valA  →  写入栈</code></pre>
+<p>我尤其喜欢这里改名的地方。普通的 <code>pushq</code> 要往栈上写的是 <code>valA</code>，正好 <code>call</code> 也要往栈上写一个数，又用不着从 <code>rA</code> 读什么，干脆在译码时把 <code>D_valP</code> 选进来，搭后面这段现成的路。每跨过一级，流水线寄存器就替这条指令把值留住一个周期。我们仓库的 <a href="https://github.com/abraxas914/Y86-Simulator-py/blob/6eb721935d0ce13160d8dbbffae1d7c449546e8b/pipe.py#L55-L70">pipeline 分支</a>写得更直白，直接把 <code>instr</code> 一路带着，到访存再取 <code>instr.valP</code>。</p>
+<p>现在好歹能把 latency 和 throughput 分开想了。一条 <code>call</code> 自己还是得走完这么多级，能省下来的时间，在于它走到后面的时候，前面空出来的地方可以给别人用。至于碰上 <code>ret</code>，前面的人急着问下一条取哪儿，答案还在后面的数据内存里。单周期里一句轻飘飘的 <code>PC = valM</code>，换张图就成了控制冒险。</p>
+<h2 id="bits">用 Python 假装自己只有 64 位</h2>
+<p>CS:APP 第二章花了好大篇幅讲无符号数、有符号数、补码。当时题也做得出来，总觉得隔了层雾。比如说 −1 的二进制表示全是 1，8 位我会写，64 位我也会写。那 Python 的 <code>int</code> 没有事先约好位宽，<code>-1 &amp; x</code> 怎么就敢保证无论我把 <code>x</code> 写多大，结果都是 <code>x</code>？</p>
+<h3 id="minus-one">无穷多个 1 加起来等于 −1？</h3>
+<p>先从右往左写几个。</p>
+<pre><code>       1     =   1
+      11     =   3
+     111     =   7
+    1111     =  15</code></pre>
+<p>要说 1、3、7、15 越来越接近 −1，我第一反应是，这不越走越远了吗。但如果我现在只做一件事，拿它们挨个和 −1 比<strong>末尾有多少个二进制位相同</strong>，突然就很合理了。</p>
+<p>数学上恰好有一种距离专门量这件事。两个不同的整数相减，差里面能提出 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math> 个因子 2（再多一个就提不出来了），就说它们的 2-adic 距离是 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mrow><mi>−</mi><mi>k</mi></mrow></msup><annotation encoding="application/x-tex">2^{-k}</annotation></semantics></math>。比如 15 和 −1 差 16，距离是 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mn>16</mn></mrow><annotation encoding="application/x-tex">1/16</annotation></semantics></math>。再往左补一个 1，31 和 −1 差 32，距离又减半了。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><msup><mn>2</mn><mi>n</mi></msup><mo>−</mo><mn>1</mn><mo>,</mo><mi>−</mi><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">|</mo><msup><mn>2</mn><mi>n</mi></msup><msub><mo stretchy="false" form="prefix">|</mo><mn>2</mn></msub><mo>=</mo><msup><mn>2</mn><mrow><mi>−</mi><mi>n</mi></mrow></msup><mo>→</mo><mn>0</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">
+d_2(2^n-1,-1)=|2^n|_2=2^{-n}\longrightarrow 0.
+</annotation></semantics></math></p>
+<p>所以在这个意义下，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mi>n</mi></msup><annotation encoding="application/x-tex">2^n</annotation></semantics></math> 确实趋向于 0，连续 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math> 个 1 就趋向于 −1。我觉得这个解释漂亮极了。以前要先给我一个位宽，我才能告诉你 −1 怎么写。现在反过来，先给你一个向左无限延伸的 <code>…111111</code>，你需要多少位，尽管从右边剪。−3 也一样，从 −1 里减掉二进制的 <code>10</code>，剩下 <code>…111101</code>。</p>
+<p>当然 <a href="https://docs.python.org/3/library/stdtypes.html#bitwise-operations-on-integer-types">Python 对整数位运算的约定</a>只需要效果等同于无限符号扩展，内存里真要存无穷多个 1 就完了。</p>
+<h3 id="ring">既然最后都要截掉，干吗还要算出来？</h3>
+<p>写模拟器的时候我恰好又要往反方向走，手上有个任意精度的整数，得让它表现得像个 64 位的寄存器。</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> uint64(x):</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> x <span class="op">&amp;</span> ((<span class="dv">1</span> <span class="op">&lt;&lt;</span> <span class="dv">64</span>) <span class="op">-</span> <span class="dv">1</span>)</span></code></pre></div>
+<p>这行代码把所有低 64 位相同的整数都归到了一起。比如 −1 和 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mn>64</mn></msup><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">2^{64}-1</annotation></semantics></math>，在剩余类环 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="double-struck">ℤ</mi><mi>/</mi><msup><mn>2</mn><mn>64</mn></msup><mi mathvariant="double-struck">ℤ</mi></mrow><annotation encoding="application/x-tex">\mathbb Z/2^{64}\mathbb Z</annotation></semantics></math> 里就是同一个元素。更让我省事的是，这种等价关系经得起加减乘。给一个操作数偷偷加上 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mn>64</mn></msup><annotation encoding="application/x-tex">2^{64}</annotation></semantics></math>，哪怕再乘一个 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>，结果也只多出 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo>⋅</mo><msup><mn>2</mn><mn>64</mn></msup></mrow><annotation encoding="application/x-tex">b\cdot 2^{64}</annotation></semantics></math>，怎么都动不到我关心的低 64 位。</p>
+<p>按这个道理，做加法之前专门把两个操作数转成有符号数，岂不多此一举？我在 <a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/cpu.py#L306-L328">execute()</a> 里偏偏这么干了。把 <code>addq</code> 单拿出来看。</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>a <span class="op">=</span> <span class="va">self</span>.sign_extend(aluA)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> <span class="va">self</span>.sign_extend(aluB)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> b <span class="op">+</span> a</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="va">self</span>.valE <span class="op">=</span> <span class="va">self</span>.uint64(result)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>OF <span class="op">=</span> <span class="kw">not</span> (<span class="op">-</span>(<span class="dv">1</span> <span class="op">&lt;&lt;</span> <span class="dv">63</span>) <span class="op">&lt;=</span> result <span class="op">&lt;</span> (<span class="dv">1</span> <span class="op">&lt;&lt;</span> <span class="dv">63</span>))</span></code></pre></div>
+<p>因为还有人要问我，刚才那一下有没有发生<strong>有符号溢出</strong>。</p>
 <div class="scroll"><table>
 <thead>
 <tr>
-<th style="text-align: left;">按有符号数做加法</th>
-<th style="text-align: left;">写回的 64 位</th>
-<th style="text-align: center;">溢出标志 OF</th>
+<th>当作有符号数去加</th>
+<th>留在寄存器里的 64 位</th>
+<th>OF</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msup><mn>2</mn><mn>63</mn></msup><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">(2^{63}-1)+1</annotation></semantics></math></td>
-<td style="text-align: left;"><code>0x8000000000000000</code></td>
-<td style="text-align: center;">1</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msup><mn>2</mn><mn>63</mn></msup><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">(2^{63}-1)+1</annotation></semantics></math></td>
+<td><code>0x8000000000000000</code></td>
+<td>1</td>
 </tr>
 <tr>
-<td style="text-align: left;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><msup><mn>2</mn><mn>63</mn></msup><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">(-2^{63})+0</annotation></semantics></math></td>
-<td style="text-align: left;"><code>0x8000000000000000</code></td>
-<td style="text-align: center;">0</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><msup><mn>2</mn><mn>63</mn></msup><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">(-2^{63})+0</annotation></semantics></math></td>
+<td><code>0x8000000000000000</code></td>
+<td>0</td>
 </tr>
 </tbody>
 </table></div>
-<p>两次写回去的每一位都一样。光看结果，已经没法知道刚才有没有溢出了。</p>
-<p>所以做 <code>addq</code>、<code>subq</code> 的时候，我先把两个输入按补码解释成有符号数，让 Python 放开了算。以减法为例，核心就是这么三行。</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> b <span class="op">-</span> a</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>valE <span class="op">=</span> result <span class="op">&amp;</span> ((<span class="dv">1</span> <span class="op">&lt;&lt;</span> <span class="dv">64</span>) <span class="op">-</span> <span class="dv">1</span>)</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>OF <span class="op">=</span> <span class="kw">not</span> <span class="op">-</span>(<span class="dv">1</span> <span class="op">&lt;&lt;</span> <span class="dv">63</span>) <span class="op">&lt;=</span> result <span class="op">&lt;</span> (<span class="dv">1</span> <span class="op">&lt;&lt;</span> <span class="dv">63</span>)</span></code></pre></div>
-<p>回到求绝对值的程序里，<code>subq</code> 算完 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>−</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">0-x</annotation></semantics></math>，下一条就是 <code>jle</code>。用来判断小于等于的是 <code>(SF ^ OF) | ZF</code>。这里要是只留下低 64 位，又没另外算出溢出标志，连下一步 PC 该去哪儿都可能判错。</p>
-<h2 id="state">self.valP 在硬件里有个寄存器吗？</h2>
-<p>最后还有一个我写 Python 的时候才会问出来的问题。<code>self.PC</code> 和 <code>self.valP</code>，在构造函数里都是一句赋值，写法一模一样。画到电路图上去，为什么 PC 要画一个框，<code>valP</code> 只标在线旁边？</p>
-<h3 id="wires">单周期里，哪些东西要留到下一个周期？</h3>
-<p>还是看 <code>call main</code>。假如这条指令刚执行完，就把 <code>self.valP</code> 清掉，过四十多步，<code>main</code> 还能正常返回吗？</p>
-<p>能。要是把栈里从 <code>0x1f8</code> 开始的八个字节清掉，那就真回不来了。</p>
-<p>在单周期 SEQ 里，<code>valP</code> 是地址加法器的输出，<code>valC</code> 来自指令里的常数字段，<code>valA</code>、<code>valB</code> 是寄存器文件两个读口的输出，<code>valE</code> 从 ALU 出来，<code>valM</code> 从数据内存读出来。说得直白一点，<strong>这些名字标的是线。</strong> 比如 <code>valE</code>，可以把它想成从 ALU 接出来的 64 根线。</p>
-<p>我在 Python 里顺着写了六个函数，前一个函数算完，得找个变量放着，后一个函数才能接着用。对应到 SEQ，六个阶段合起来才占一个时钟周期。信号沿着组合逻辑传播，等到时钟沿，该写寄存器的写寄存器，该写内存的写内存，PC 也锁存选好的地址。模拟器跨指令要保留的是 PC、寄存器文件、内存、条件码和运行状态。</p>
-<h3 id="pipeline">加上流水线以后</h3>
-<p>现在把取指和访存拆到不同的周期。等 <code>call main</code> 走到访存阶段，取指端早就在给别的指令算 <code>valP</code> 了。如果我还从取指端直接拉 64 根线过来，这时候压进栈的是谁的返回地址？</p>
-<p>这才需要寄存器。课本里的 PIPE 先把 <code>valP</code> 锁存在 D 流水线寄存器里。对 <code>call</code> 来说，译码时 A 口正好空着，可以把 <code>D_valP</code> 选作 <code>valA</code>，经由 <code>E_valA</code>、<code>M_valA</code> 一路带到访存阶段。</p>
-<p>我们仓库的 <a href="https://github.com/abraxas914/Y86-Simulator-py/blob/6eb721935d0ce13160d8dbbffae1d7c449546e8b/pipe.py#L12-L73">pipeline 分支</a> 写得更直接一点。<code>ExecuteLatch</code>、<code>MemoryLatch</code> 都带着这条指令的 <code>Instruction</code> 对象，访存时取它自己的 <code>instr.valP</code>。这些跨周期保存的字段，汇编程序看不到，也没法像用 <code>%rax</code> 那样去用它们。</p>
-<p>我觉得把这两个时间跨度分开看，流水线寄存器和栈各自在干什么就特别清楚了。同一个 <code>0x013</code>，从取指等到访存，靠流水线寄存器。从调用等到返回，靠栈。</p>
-<p>再回来看最开始那三行。以前我读到 <code>call main</code>，就顺着 <code>main</code> 这个标签往下找。这次我才注意到，紧挨着它的那行 <code>halt</code>，虽然要等到<a target="_blank" rel="noopener" href="../../#step=48">第 48 步</a>才执行，它的地址在第 2 步就已经被当作数据，写进内存里了。</p>
+<p>只把中间那一列发给我，我肯定答不出来。好在 Python 连 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mn>63</mn></msup><annotation encoding="application/x-tex">2^{63}</annotation></semantics></math> 都替我好好留着。我可以把截断后的结果交给寄存器，转过头拿截断前的结果去问它有没有越界。</p>
+<p>这几行要是原样翻成 C，用 <code>int64_t</code> 先加再判断，第一行例子就已经触发了有符号溢出的未定义行为。用 <code>uint64_t</code> 做模加倒是正合适，至于 OF，还可以回去看两个操作数同号、结果却变号的那套判法。</p>
+<p>写到这里突然觉得挺好笑的。为了模拟一颗只有 64 位的 CPU，我用得最顺手的一个 Python 特性，恰好是它的整数不止 64 位。</p>
 <hr />
-<h2 id="reproduce">自己跑一遍</h2>
-<p>文中的步号可以直接点开看<a target="_blank" rel="noopener" href="../../">模拟器</a>里的寄存器和内存。想看完整的 PC 轨迹，在<a href="https://github.com/abraxas914/Y86-Simulator-py/tree/19f9a47291378117f2e81b890bb03717fc56f100">仓库主分支</a>下运行这三条命令就可以了。</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> show_trace.py test/abs-asum-jmp.yo</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> show_trace.py test/pushtest.yo</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> show_trace.py test/poptest.yo</span></code></pre></div>
+<p><a target="_blank" rel="noopener" href="../../#step=1">从第一步开始跑这次 pre 的程序</a> · <a href="https://github.com/abraxas914/Y86-Simulator-py/blob/19f9a47291378117f2e81b890bb03717fc56f100/cpu.py">SEQ 源码</a></p>
 
 <footer><a href="../../">← 回到模拟器</a><a href="#top">回到开头 ↑</a></footer>
 </article>
-<aside><details open><summary>文章目录</summary><nav aria-label="文章目录"><a class="level2" href="#fetch">取指的时候，已经知道该加几了</a><a class="level3" href="#length">两个独立的 if</a><a class="level2" href="#return">到了更新 PC 的时候，还剩什么要做？</a><a class="level3" href="#branch">除了 ret，valP 都会用到吗？</a><a class="level2" href="#stack">把 %rsp 自己压栈，再把栈顶弹给 %rsp</a><a class="level3" href="#decode">同一个 rA，方向正好相反</a><a class="level3" href="#duality">弹栈时的「覆写」</a><a class="level2" href="#bits">Python 的整数到底有多少位？</a><a class="level3" href="#minus-one">一串 1 怎么会趋向负一？</a><a class="level3" href="#ring">哪些信息可以放心截掉？</a><a class="level2" href="#state">self.valP 在硬件里有个寄存器吗？</a><a class="level3" href="#wires">单周期里，哪些东西要留到下一个周期？</a><a class="level3" href="#pipeline">加上流水线以后</a><a class="level2" href="#reproduce">自己跑一遍</a></nav></details><a href="#top">↑ 回到开头</a></aside>
+<aside><details open><summary>文章目录</summary><nav aria-label="文章目录"><a class="level2" href="#fetch">取指、PC 更新与变长指令集体系结构</a><a class="level3" href="#length">两个 if 就够了</a><a class="level3" href="#x86">x86-64 到底恶心在哪里？</a><a class="level3" href="#return">call 后面明明就是 halt</a><a class="level3" href="#branch">除了 ret，所有的 valP 都会用到？</a><a class="level2" href="#stack">把栈顶指针本身压栈</a><a class="level3" href="#decode">rA 到底往哪边走？</a><a class="level3" href="#duality">为什么偏偏是后写的赢？</a><a class="level2" href="#state">那 self.valE 在 CPU 里是个什么东西？</a><a class="level3" href="#wires">假如把 Python 停在两行之间</a><a class="level3" href="#pipeline">加上流水线以后</a><a class="level2" href="#bits">用 Python 假装自己只有 64 位</a><a class="level3" href="#minus-one">无穷多个 1 加起来等于 −1？</a><a class="level3" href="#ring">既然最后都要截掉，干吗还要算出来？</a></nav></details><a href="#top">↑ 回到开头</a></aside>
 </main>
 <script>
 const root=document.documentElement,mode=document.getElementById('mode'),toc=document.querySelector('details'),narrow=matchMedia('(max-width:940px)');
