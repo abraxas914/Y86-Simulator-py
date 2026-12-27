@@ -1,5 +1,19 @@
 # Y86-64 Simulator (Python 框架)
 
+## 项目概况
+
+本项目为复旦大学 2026 年秋季学期《计算机系统导论》（ICS）课程期末项目，于 **2026 年 12 月 25 日** 完成，并于 **12 月 27 日** 进行课程汇报。
+
+项目使用 Python 实现了 Y86-64 单周期处理器（SEQ）与五级流水线处理器（PIPE）。主分支保留 SEQ 实现，流水线模拟器及其测试位于 `pipeline` 分支。
+
+- [五级流水线模拟器（PIPE）](https://github.com/abraxas914/Y86-Simulator-py/blob/pipeline/pipe.py) 支持数据转发、加载后使用冲突检测及逐周期执行轨迹输出。
+- [单周期处理器在线演示（SEQ）](https://abraxas914.github.io/Y86-Simulator-py/) 可逐条查看程序控制流、数据通路与处理器状态变化。
+- [技术博客《agent 时代的 Arch Lab 札记》](https://abraxas914.github.io/Y86-Simulator-py/blog/y86-lab/) 记录了指令编码、栈操作、流水线设计及固定位宽运算的实现细节。
+
+[![Y86-64 SEQ 程序全览，展示 abs-asum-jmp.yo 的调用、返回与分支路径](docs/images/seq-overview.png)](https://abraxas914.github.io/Y86-Simulator-py/#step=8)
+
+---
+
 ## 简介
 
 在本实验中，你将实现一个 Y86-64 指令集 CPU 模拟器。此仓库中，我们在 `cpu.py` 中已经为你搭建好了文件解析器（Parser）和主循环骨架。你的任务是补全各个执行阶段的核心数据通路逻辑。
